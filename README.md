@@ -46,3 +46,11 @@ Stop: `Ctrl+C`, then `docker compose down` (add `-v` to wipe the database).
 - Zoom: Account → Plans & Billing shows the free Basic plan.
 - Google Cloud Console: Billing → the project has no linked billing account.
 - Cloudflare Dashboard: R2 → usage stays within the free tier limits.
+
+## Database migrations (Alembic)
+```powershell
+docker compose exec backend alembic upgrade head                      # apply migrations
+docker compose exec backend alembic revision --autogenerate -m "msg"  # new migration from models
+docker compose exec backend alembic downgrade -1                      # undo last migration
+```
+Tests: `docker compose exec backend pytest`
