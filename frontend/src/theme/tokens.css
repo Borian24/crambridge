@@ -1,0 +1,57 @@
+:root {
+  /* Brand & Surface Colors */
+  --color-brand-olive: #3e5618;
+  --color-brand-olive-hover: #314512;
+  --color-brand-olive-dark: #1e2b14;
+  --color-brand-sage: #b2c99b;
+  --color-brand-sage-soft: #e6efe0;
+
+  --color-bg-page: #f7f8f5;
+  --color-bg-surface: #ffffff;
+  --color-bg-glass: rgba(30, 43, 20, 0.84);
+  --color-bg-glass-light: rgba(255, 255, 255, 0.14);
+
+  /* Typography Colors */
+  --color-text-primary: #1c2414;
+  --color-text-secondary: #5a6550;
+  --color-text-muted: #76826b;
+  --color-text-inverse: #ffffff;
+  --color-text-inverse-muted: rgba(255, 255, 255, 0.82);
+
+  /* Borders & Semantic States */
+  --color-border: #dce2d5;
+  --color-border-glass: rgba(255, 255, 255, 0.22);
+  --color-danger: #b83227;
+  --color-danger-bg: #fdf2f1;
+  --color-warning-gold: #f4b400;
+
+  /* Typography */
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Radii & Shadows */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+
+  --shadow-sm: 0 2px 8px rgba(28, 36, 20, 0.06);
+  --shadow-lg: 0 16px 36px rgba(18, 26, 12, 0.22);
+
+  /* Layout */
+  --container-max: 1200px;
+  --header-height: 72px;
+}
+
+html,
+body,
+#root {
+  min-height: 100vh;
+  margin: 0;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-bg-page);
+}
