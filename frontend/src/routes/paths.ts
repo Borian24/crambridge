@@ -27,6 +27,7 @@ export const ROUTES = {
   MODERATION_QUEUE: '/moderation',
   MODERATION_RESOLVED: '/moderation/resolved',
   DEV_HEALTH: '/dev/health',
+  DEV_FORM_DEMO: '/dev/form-validation',
 } as const;
 
 export const DASHBOARDS: Record<UserRole, string> = {

@@ -7,6 +7,7 @@ import {
   AccountLinkPage, ForgotPasswordPage, LoginPage, RegistrationPage, SettingsPage, StorageConsent,
 } from './pages/AccountPages';
 import { HealthCheckPage } from './pages/HealthCheckPage';
+import { SampleOfferFormPage } from './pages/SampleOfferFormPage';
 import { PublicAvailabilityPage, TutorAvailabilityPage } from './pages/AvailabilityPages';
 import { LandingPage } from './pages/LandingPage';
 import { EditTutorOfferPage, TutorOfferEditor, TutorOffersPage } from './pages/OfferPages';
@@ -86,6 +87,7 @@ export default function App() {
               } />
             ))}
             <Route path={ROUTES.DEV_HEALTH} element={<HealthCheckPage />} />
+            <Route path={ROUTES.DEV_FORM_DEMO} element={<SampleOfferFormPage />} />
             <Route path="*" element={<PlaceholderPage title="Page" />} />
           </Routes>
         </Suspense>
