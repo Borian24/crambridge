@@ -4,6 +4,7 @@ import { Button } from '../components/ui/Button';
 import { Navbar } from '../components/layout/Navbar';
 import { AccountError, identityRequest } from '../config/identity';
 import { useAuth, type AuthUser, type UserRole } from '../context/AuthContext';
+import { useFamilyView } from '../context/FamilyView';
 import { DASHBOARDS, ROUTES } from '../routes/paths';
 import './AccountPages.css';
 
@@ -255,14 +256,25 @@ export function AccountLinkPage({ action }: { action: keyof typeof linkActions }
 
 export function SettingsPage() {
   const { user, consent, chooseConsent } = useAuth();
+  const { children: linkedChildren } = useFamilyView();
+  const location = useLocation();
+  const childrenTab = user?.role === 'parent' && new URLSearchParams(location.search).get('tab') === 'children';
   return (
-    <AccountFrame title="Account settings">
+    <AccountFrame title={childrenTab ? 'Linked child accounts' : 'Account settings'}>
       <p>{user?.name} · {user?.email}</p>
-      <fieldset className="cb-account__settings">
-        <legend>Optional browser storage</legend>
-        <label><input type="radio" name="storage" checked={consent === 'allowed'} onChange={() => chooseConsent('allowed')} /> Allow</label>
-        <label><input type="radio" name="storage" checked={consent === 'declined'} onChange={() => chooseConsent('declined')} /> Decline</label>
-      </fieldset>
+      {childrenTab ? (
+        <>
+          {linkedChildren.length > 0 && <ul>{linkedChildren.map((child) => <li key={child.id}>{child.name}</li>)}</ul>}
+          <p>To link a child account, open the invitation sent when the child signed up with your email address.</p>
+          <div className="cb-account__links"><Link to={ROUTES.SETTINGS}>Back to account settings</Link></div>
+        </>
+      ) : (
+        <fieldset className="cb-account__settings">
+          <legend>Optional browser storage</legend>
+          <label><input type="radio" name="storage" checked={consent === 'allowed'} onChange={() => chooseConsent('allowed')} /> Allow</label>
+          <label><input type="radio" name="storage" checked={consent === 'declined'} onChange={() => chooseConsent('declined')} /> Decline</label>
+        </fieldset>
+      )}
     </AccountFrame>
   );
 }

@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Bell, Menu, X } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
+import { Menu, X } from 'lucide-react';
+import { useAuth, type UserRole } from '../../context/AuthContext';
+import { useFamilyView } from '../../context/FamilyView';
 import { ROUTES } from '../../routes/paths';
 import { Button } from '../ui/Button';
-import { ProfileDropdown, type ProfileUser } from './ProfileDropdown';
+import { ProfileDropdown } from './ProfileDropdown';
 import { Notifications } from './Notifications';
 import './Navbar.css';
 
 interface NavbarProps {
   variant?: 'hero' | 'solid';
-  preview?: { user: ProfileUser | null; onSignOut: () => void };
 }
 
 interface NavItem {
@@ -18,19 +18,19 @@ interface NavItem {
   to: string;
 }
 
-function getNavItems(user: ProfileUser | null): NavItem[] {
-  if (!user) {
+function getNavItems(role?: UserRole): NavItem[] {
+  if (!role) {
     return [
       { label: 'Find Tutors', to: ROUTES.TUTORS },
       { label: 'Study Resources', to: ROUTES.RESOURCES },
     ];
   }
 
-  if (user.role === 'parent') {
+  if (role === 'parent') {
     return [{ label: 'Parent Dashboard', to: ROUTES.PARENT_DASHBOARD }];
   }
 
-  if (user.role === 'learner') {
+  if (role === 'learner') {
     return [
       { label: 'Find Tutors', to: ROUTES.TUTORS },
       { label: 'Study Resources', to: ROUTES.RESOURCES },
@@ -40,7 +40,7 @@ function getNavItems(user: ProfileUser | null): NavItem[] {
     ];
   }
 
-  if (user.role === 'tutor') {
+  if (role === 'tutor') {
     return [
       { label: 'Dashboard', to: ROUTES.TUTOR_DASHBOARD },
       { label: 'My Offers', to: ROUTES.TUTOR_OFFERS },
@@ -56,13 +56,12 @@ function getNavItems(user: ProfileUser | null): NavItem[] {
   ];
 }
 
-export function Navbar({ variant = 'solid', preview }: NavbarProps) {
-  const { user: signedInUser } = useAuth();
-  // The role preview changes this header without creating a session.
-  const user = preview ? preview.user : signedInUser;
+export function Navbar({ variant = 'solid' }: NavbarProps) {
+  const { user } = useAuth();
+  const { activeChild } = useFamilyView();
   const [mobileOpen, setMobileOpen] = useState(false);
   const isHero = variant === 'hero';
-  const navItems = getNavItems(user);
+  const navItems = getNavItems(activeChild ? 'learner' : user?.role);
 
   return (
     <header className={`cb-navbar ${isHero ? 'cb-navbar--hero' : 'cb-navbar--solid'}`}>
@@ -100,19 +99,10 @@ export function Navbar({ variant = 'solid', preview }: NavbarProps) {
               </Link>
             </>
           ) : (
-            <>
-              {preview ? (
-                <button type="button" className="cb-navbar__bell" aria-label="Notifications (preview)" disabled>
-                  <Bell size={18} aria-hidden="true" />
-                </button>
-              ) : <Notifications key={user.id} />}
-              <ProfileDropdown
-                key={user.id}
-                user={user}
-                isDarkHeader={isHero}
-                previewSignOut={preview?.onSignOut}
-              />
-            </>
+            <div className="cb-navbar__account" key={user.id}>
+              <Notifications />
+              <ProfileDropdown user={user} isDarkHeader={isHero} />
+            </div>
           )}
 
           {/* Mobile Drawer Toggle (< 640px) */}

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode, type SubmitEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Navbar } from '../components/layout/Navbar';
 import { Button } from '../components/ui/Button';
-import { AccountError, identityRequest } from '../config/identity';
+import { AccountError } from '../config/identity';
 import { useAuth } from '../context/AuthContext';
 import { ROUTES } from '../routes/paths';
 import './TutorProfilePage.css';
@@ -86,7 +86,7 @@ export function TutorOfferEditor({ offerId }: { offerId?: string }) {
   const [saved, setSaved] = useState(false);
   useEffect(() => {
     let active = true;
-    const catalogue = identityRequest<Options>('/catalogue/lesson-options');
+    const catalogue = accountRequest<Options>('/catalogue/lesson-options');
     const record = offerId ? accountRequest<SavedOffer>(`${MY_OFFERS}/${offerId}`) : Promise.resolve(undefined);
     Promise.all([catalogue, record])
       .then(([choices, offer]) => {

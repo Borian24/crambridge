@@ -121,9 +121,11 @@ def test_underage_learner_requires_intended_verified_parent(identity, monkeypatc
     client, _, emails = identity
     monkeypatch.setattr(account_actions, "today", lambda: datetime(2026, 12, 14).date())
     assert register(client, "minor@example.com", birth_date="2013-12-15").status_code == 422
-    assert register(
+    registration = register(
         client, "minor@example.com", birth_date="2013-12-15", parent_email="parent@example.com",
-    ).status_code == 201
+    )
+    assert registration.status_code == 201
+    child = {"id": registration.json()["id"], "name": registration.json()["name"]}
     verify, invite = map(token_from, emails[-2:])
     assert client.post("/auth/verify-email", json={"token": verify}).json()["status"] == "awaiting_parent_link"
     assert sign_in(client, "minor@example.com").status_code == 403
@@ -131,8 +133,11 @@ def test_underage_learner_requires_intended_verified_parent(identity, monkeypatc
         assert register(client, email, "parent").status_code == 201
         assert client.post("/auth/verify-email", json={"token": token_from(emails[-1])}).status_code == 200
         headers = bearer(sign_in(client, email))
+        assert client.get("/users/me/children", headers=headers).json() == []
         assert client.post("/auth/approve-learner", json={"token": invite}, headers=headers).status_code == expected
+        assert client.get("/users/me/children", headers=headers).json() == ([child] if expected == 204 else [])
     assert sign_in(client, "minor@example.com").status_code == 200
+    assert client.get("/users/me/children", headers=bearer(sign_in(client, "minor@example.com"))).status_code == 403
     assert register(client, "birthday@example.com", birth_date="2013-12-14").status_code == 201
     assert client.post("/auth/verify-email", json={"token": token_from(emails[-1])}).json()["status"] == "active"
 

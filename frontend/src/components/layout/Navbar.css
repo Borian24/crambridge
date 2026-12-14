@@ -137,3 +137,8 @@
     font-size: 1.25rem;
   }
 }
+.cb-navbar__account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

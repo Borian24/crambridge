@@ -42,7 +42,9 @@
   z-index: 50;
   inset-inline-end: 0;
   inset-block-start: calc(100% + 8px);
-  width: min(240px, calc(100vw - 32px));
+  width: min(280px, calc(100vw - 32px));
+  max-height: calc(100vh - 100px);
+  overflow: auto;
   padding: 6px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -60,6 +62,11 @@
 }
 
 .cb-profile__role { text-transform: capitalize; }
+
+.cb-profile__panel .cb-profile__sign-out {
+  border-top: 1px solid var(--color-border);
+  color: var(--color-danger);
+}
 
 .cb-profile__panel a, .cb-profile__panel button {
   display: flex;

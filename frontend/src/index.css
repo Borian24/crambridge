@@ -36,6 +36,16 @@ select {
   padding-inline: 20px;
 }
 
+.cb-preview-notice {
+  display: flex;
+  justify-content: space-between;
+  padding-block: 8px;
+  background: var(--color-bg-page);
+  font-size: 0.875rem;
+}
+
+.cb-preview-notice a { text-decoration: underline; }
+
 /* Shared Button Primitives (NF-015) */
 .cb-btn {
   display: inline-flex;

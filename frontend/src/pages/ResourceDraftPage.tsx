@@ -1,7 +1,7 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { Navbar } from '../components/layout/Navbar';
 import { Button } from '../components/ui/Button';
-import { AccountError, identityRequest } from '../config/identity';
+import { AccountError } from '../config/identity';
 import { useAuth } from '../context/AuthContext';
 import './TutorProfilePage.css';
 
@@ -41,7 +41,7 @@ export function ResourceDraftPage() {
   useEffect(() => {
     let active = true;
     Promise.all([
-      identityRequest<Options>('/catalogue/lesson-options'), accountRequest<Saved[]>(MY_RESOURCES),
+      accountRequest<Options>('/catalogue/lesson-options'), accountRequest<Saved[]>(MY_RESOURCES),
     ]).then(([choices, records]) => {
       if (active) { setOptions(choices); setResources(records); }
     }).catch(() => { if (active) setError('Could not load your resources. Reload to try again.'); });
