@@ -1,0 +1,35 @@
+.cb-form-banner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #fecdca;
+  background-color: #fef3f2;
+  color: #b42318;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.cb-form-banner__dismiss {
+  background: none;
+  border: none;
+  color: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.cb-field-error {
+  margin: 6px 0 0;
+  color: #b42318;
+  font-size: 0.84375rem;
+  line-height: 1.35;
+}
+
+.cb-input--invalid {
+  border-color: #d92d20 !important;
+  background-color: #fffbfa;
+}
