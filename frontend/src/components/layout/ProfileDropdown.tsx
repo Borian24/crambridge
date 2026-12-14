@@ -5,13 +5,30 @@ import { useAuth, type AuthUser } from '../../context/AuthContext';
 import { DASHBOARDS, ROUTES } from '../../routes/paths';
 import './ProfileDropdown.css';
 
-export function ProfileDropdown({ user, isDarkHeader = false }: { user: AuthUser; isDarkHeader?: boolean }) {
+export type ProfileUser = Pick<AuthUser, 'id' | 'name' | 'email' | 'role'>;
+
+interface ProfileDropdownProps {
+  user: ProfileUser;
+  isDarkHeader?: boolean;
+  previewSignOut?: () => void;
+}
+
+export function ProfileDropdown({ user, isDarkHeader = false, previewSignOut }: ProfileDropdownProps) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const container = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const { logout } = useAuth();
   const navigate = useNavigate();
+
+  const signOut = () => {
+    if (previewSignOut) {
+      previewSignOut();
+      return;
+    }
+    void logout();
+    navigate(ROUTES.HOME);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -53,7 +70,9 @@ export function ProfileDropdown({ user, isDarkHeader = false }: { user: AuthUser
         <div className="cb-profile__identity">
           <strong>{user.name}</strong>
           <small>{user.email}</small>
-          <small className="cb-profile__role">{user.role}</small>
+          <small className="cb-profile__role">
+            {previewSignOut && user.role === 'learner' ? 'student' : user.role}
+          </small>
         </div>
         <Link to={DASHBOARDS[user.role]} onClick={() => setOpen(false)}>
           <LayoutDashboard size={16} aria-hidden="true" /> Dashboard
@@ -61,7 +80,7 @@ export function ProfileDropdown({ user, isDarkHeader = false }: { user: AuthUser
         <Link to={ROUTES.SETTINGS} onClick={() => setOpen(false)}>
           <Settings size={16} aria-hidden="true" /> Account settings
         </Link>
-        <button type="button" onClick={() => { void logout(); navigate(ROUTES.HOME); }}>
+        <button type="button" onClick={signOut}>
           <LogOut size={16} aria-hidden="true" /> Sign out
         </button>
       </div>
