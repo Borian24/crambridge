@@ -24,6 +24,7 @@ export const ROUTES = {
   TUTOR_OFFER_NEW: '/tutor/offers/new',
   TUTOR_SCHEDULE: '/tutor/schedule',
   TUTOR_RESOURCES: '/tutor/resources',
+  TUTOR_RESOURCE_NEW: '/tutor/resources/new',
   MODERATION_QUEUE: '/moderation',
   MODERATION_RESOLVED: '/moderation/resolved',
   DEV_HEALTH: '/dev/health',

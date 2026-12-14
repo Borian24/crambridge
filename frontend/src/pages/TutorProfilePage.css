@@ -10,7 +10,7 @@
   background: var(--color-bg-surface);
   font: inherit;
 }
-.cb-tutor__form fieldset, .cb-tutor__dashboard section {
+.cb-tutor__form fieldset {
   display: grid;
   gap: 10px;
   min-width: 0;
@@ -21,13 +21,63 @@
 }
 .cb-tutor__row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .cb-tutor__error { color: var(--color-danger); }
-.cb-tutor__dashboard {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: 16px;
+
+.cb-tutor__feedback, .cb-tutor__price {
+  margin: 0;
+  padding: 9px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-brand-sage-soft);
+  color: var(--color-text-primary);
 }
-.cb-tutor__dashboard h2 { margin: 0; }
-.cb-tutor__dashboard a { color: var(--color-brand-olive); text-decoration: underline; }
+
+.cb-tutor__price {
+  display: grid;
+  gap: 5px;
+}
+
+.cb-tutor__week {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 88px), 1fr));
+  gap: 8px;
+  margin-block: 16px 24px;
+}
+
+.cb-tutor__schedule-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: clamp(14px, 3vw, 28px);
+  border-radius: var(--radius-md);
+  background: var(--color-brand-sage-soft);
+}
+.cb-tutor__schedule-heading h1, .cb-tutor__schedule-heading p { margin: 0; }
+.cb-tutor__schedule-heading p { margin-top: 6px; }
+.cb-tutor__day {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 8px;
+  padding: 14px 4px;
+  border-radius: var(--radius-md);
+  background: #f5f5f4;
+}
+.cb-tutor__day[data-has-hours='true'] { background: var(--color-brand-sage); }
+
+.cb-tutor__window {
+  padding: 3px 1px;
+  border: 0;
+  background: transparent;
+  color: #435509;
+  font: inherit;
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+button.cb-tutor__window:not(:disabled) { cursor: pointer; }
+button.cb-tutor__window:hover:not(:disabled) { text-decoration: underline; }
 .cb-tutor__slots { display: grid; gap: 8px; padding: 0; list-style: none; }
 .cb-tutor__slots li, .cb-tutor__picker label {
   display: flex;
@@ -40,7 +90,6 @@
   background: var(--color-bg-surface);
 }
 .cb-tutor__status { text-transform: capitalize; }
-.cb-tutor__status[data-status="free"] { color: var(--color-brand-olive); }
 .cb-tutor__status[data-status="reserved"] { color: var(--color-text-secondary); }
 .cb-tutor__status[data-status="booked"] { color: var(--color-danger); }
 .cb-tutor__picker { display: grid; gap: 8px; border: 0; padding: 0; }

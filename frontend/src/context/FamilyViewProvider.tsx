@@ -7,6 +7,7 @@ export function FamilyViewProvider({ children }: { children: ReactNode }) {
   const parentId = user?.role === 'parent' ? user.id : null;
   const [linked, setLinked] = useState<{ parentId: string; children: LinkedChild[] }>();
   const [selection, setSelection] = useState<{ parentId: string; childId: string }>();
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     if (!parentId) return;
@@ -15,7 +16,7 @@ export function FamilyViewProvider({ children }: { children: ReactNode }) {
       .then((result) => { if (active) setLinked({ parentId, children: result }); })
       .catch(() => { if (active) setLinked({ parentId, children: [] }); });
     return () => { active = false; };
-  }, [accountRequest, parentId]);
+  }, [accountRequest, parentId, revision]);
 
   const linkedChildren = linked?.parentId === parentId ? linked.children : [];
   const activeChild = selection?.parentId === parentId
@@ -30,7 +31,9 @@ export function FamilyViewProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <FamilyViewContext.Provider value={{ children: linkedChildren, activeChild, selectChild }}>
+    <FamilyViewContext.Provider value={{
+      children: linkedChildren, activeChild, selectChild, reloadChildren: () => setRevision(value => value + 1),
+    }}>
       {children}
     </FamilyViewContext.Provider>
   );

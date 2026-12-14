@@ -6,6 +6,7 @@ export const FamilyViewContext = createContext<{
   children: LinkedChild[];
   activeChild?: LinkedChild;
   selectChild: (id: string | null) => void;
+  reloadChildren: () => void;
 } | null>(null);
 
 export function useFamilyView() {

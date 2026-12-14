@@ -54,7 +54,7 @@ select {
   gap: 8px;
   min-height: 44px;
   padding: 0 20px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   border: 1px solid transparent;
   font-size: 0.9375rem;
   font-weight: 600;

@@ -77,7 +77,7 @@ export function Navbar({ variant = 'solid' }: NavbarProps) {
             <NavLink
               key={item.to}
               to={item.to}
-              end
+              end={item.to !== ROUTES.TUTOR_OFFERS && item.to !== ROUTES.TUTOR_RESOURCES && item.to !== ROUTES.TUTORS}
               className={({ isActive }) =>
                 `cb-navbar__link ${isActive ? 'cb-navbar__link--active' : ''}`
               }

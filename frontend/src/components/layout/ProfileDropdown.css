@@ -55,13 +55,29 @@
 
 .cb-profile__identity {
   display: grid;
-  gap: 4px;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: start;
+  gap: 9px;
   padding: 8px 10px;
   border-bottom: 1px solid var(--color-border);
   overflow-wrap: anywhere;
 }
+.cb-profile__identity > div { display: grid; gap: 4px; }
+.cb-profile__trigger[aria-expanded='true']:not(.cb-profile__trigger--dark) { background: #e2eedc; }
 
-.cb-profile__role { text-transform: capitalize; }
+.cb-profile__role {
+  justify-self: start;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  color: var(--color-brand-olive);
+  background: var(--color-brand-sage-soft);
+  font-weight: 600;
+}
+
+.cb-profile__child-label {
+  display: block;
+  color: var(--color-text-secondary);
+}
 
 .cb-profile__panel .cb-profile__sign-out {
   border-top: 1px solid var(--color-border);

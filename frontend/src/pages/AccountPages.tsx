@@ -1,31 +1,73 @@
 import { useState, type ReactNode, type SubmitEvent, type InputHTMLAttributes } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { Button } from '../components/ui/Button';
-import { Navbar } from '../components/layout/Navbar';
+import { WorkspacePage } from '../components/layout/WorkspacePage';
 import { AccountError, identityRequest } from '../config/identity';
 import { useAuth, type AuthUser, type UserRole } from '../context/AuthContext';
 import { useFamilyView } from '../context/FamilyView';
+import { useRolePreview } from '../context/RolePreview';
 import { DASHBOARDS, ROUTES } from '../routes/paths';
 import './AccountPages.css';
 
 type RegistrationRole = Exclude<UserRole, 'moderator'>;
 const roles: { value: RegistrationRole; label: string }[] = [
-  { value: 'learner', label: 'Learner' },
+  { value: 'learner', label: 'Student' },
   { value: 'parent', label: 'Parent' },
   { value: 'tutor', label: 'Tutor' },
 ];
 
-function AccountFrame({ title, children }: { title: string; children: ReactNode }) {
+function AuthFrame({ title, description, mode, switchAccount, children }: {
+  title: string; description?: string; mode?: 'registration' | 'recovery'; switchAccount?: ReactNode; children: ReactNode;
+}) {
   return (
-    <>
-      <Navbar />
-      <main className="cb-account cb-container">
-        <section className="cb-account__card">
+    <div className={`cb-auth cb-auth--${mode ?? 'login'}`}>
+      <aside className="cb-auth__story">
+        <Link className="cb-auth__logo" to={ROUTES.HOME}>Crambridge</Link>
+        <div>
+          <strong className="cb-auth__eyebrow">YOUR NEXT CHAPTER</strong>
+          <p className="cb-auth__slogan">Big goals.<br />Brighter futures.</p>
+          <p className="cb-auth__intro">A little guidance goes a long way. Find your confidence, one tutoring session at a time.</p>
+          <section className="cb-auth__sample" aria-label="Sample lesson">
+            <header><small>UP NEXT</small><span className="cb-dashboard__pill cb-dashboard__pill--boosted">Mathematics</span></header>
+            <strong>Let’s make algebra click.</strong>
+            <p>1:1 tutoring · Today, 4:00 PM</p>
+            <p>Your next “I get it!” moment is waiting.</p>
+          </section>
+        </div>
+        <small>Built for your potential. Here for your progress.</small>
+      </aside>
+      <div className="cb-auth__side">
+        {switchAccount && <div className="cb-auth__switch">{switchAccount}</div>}
+        <main className="cb-auth__content">
           <h1>{title}</h1>
+          {description && <p className="cb-auth__description">{description}</p>}
           {children}
-        </section>
-      </main>
-    </>
+        </main>
+        <footer className="cb-auth__footer">
+          <small>© 2026 Crambridge</small>
+          {import.meta.env.VITE_SUPPORT_URL
+            ? <a href={import.meta.env.VITE_SUPPORT_URL}>Need a hand? Get in touch</a>
+            : <small>Need a hand? Get in touch</small>}
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+function AuthSubmit({ children, disabled }: { children: ReactNode; disabled?: boolean }) {
+  return <Button className="cb-auth__submit" type="submit" disabled={disabled}>{children}<ArrowRight size={17} aria-hidden="true" /></Button>;
+}
+
+function AuthTerms({ registering = false }: { registering?: boolean }) {
+  const terms = import.meta.env.VITE_TERMS_URL;
+  const privacy = import.meta.env.VITE_PRIVACY_URL;
+  return (
+    <p className="cb-auth__terms">
+      {registering ? 'By creating an account' : 'By continuing'}, you agree to our{' '}
+      {terms ? <a href={terms}>Terms of Service</a> : 'Terms of Service'} and{' '}
+      {privacy ? <a href={privacy}>Privacy Policy</a> : 'Privacy Policy'}.
+    </p>
   );
 }
 
@@ -48,8 +90,8 @@ function Field({ label, error, type, ...props }: InputHTMLAttributes<HTMLInputEl
           aria-describedby={error ? `${props.name}-error` : undefined}
         />
         {password && (
-          <button type="button" onClick={() => setVisible(!visible)}>
-            {visible ? 'Hide' : 'Show'} password
+          <button type="button" aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => setVisible(!visible)}>
+            {visible ? <EyeOff size={19} /> : <Eye size={19} />}
           </button>
         )}
       </div>
@@ -103,13 +145,17 @@ export function LoginPage() {
     );
   });
   return (
-    <AccountFrame title="Sign in">
+    <AuthFrame title="Welcome back" description="Your next breakthrough starts here."
+      switchAccount={<>New to Crambridge? <Link to={ROUTES.REGISTER} state={location.state}>Create an account</Link></>}>
       <form className="cb-account__form" onSubmit={submit}>
-        <Field label="Email" name="email" type="email" autoComplete="email" required error={error?.fields.email} />
-        <Field label="Password" name="password" type="password" autoComplete="current-password" required />
+        <Field label="Email address" name="email" type="email" autoComplete="email" placeholder="you@example.com" required error={error?.fields.email} />
+        <Field label="Password" name="password" type="password" autoComplete="current-password" placeholder="Enter your password" required />
+        <div className="cb-auth__form-options">
         <label className="cb-account__check">
           <input type="checkbox" name="remember" disabled={consent !== 'allowed'} /> Remember me
         </label>
+        <Link to={ROUTES.FORGOT_PASSWORD}>Forgot password?</Link>
+        </div>
         {consent === 'declined' && (
           <div>
             <button type="button" className="cb-account__inline-action" onClick={() => chooseConsent('allowed')}>
@@ -118,13 +164,10 @@ export function LoginPage() {
           </div>
         )}
         <FormAlert error={error} />
-        <Button type="submit" disabled={saving}>{saving ? 'Signing in…' : 'Sign in'}</Button>
+        <AuthSubmit disabled={saving}>{saving ? 'Signing in…' : 'Sign in'}</AuthSubmit>
       </form>
-      <div className="cb-account__links">
-        <Link to={ROUTES.FORGOT_PASSWORD}>Forgot password?</Link>
-        <Link to={ROUTES.REGISTER} state={location.state}>Create an account</Link>
-      </div>
-    </AccountFrame>
+      <AuthTerms />
+    </AuthFrame>
   );
 }
 
@@ -137,22 +180,37 @@ function requiresParent(value: string) {
 
 export function RegistrationPage() {
   const location = useLocation();
+  const { accountRequest } = useAuth();
+  const { reloadChildren } = useFamilyView();
+  const preview = useRolePreview();
+  const parentEmail = typeof location.state?.parentEmail === 'string' ? location.state.parentEmail : '';
   const [role, setRole] = useState<RegistrationRole>('learner');
-  const [birthDate, setBirthDate] = useState('');
+  const [birth, setBirth] = useState({ day: '', month: '', year: '' });
+  const birthDate = birth.day && birth.month && birth.year
+    ? `${birth.year}-${birth.month.padStart(2, '0')}-${birth.day.padStart(2, '0')}` : '';
   const { saving, error, message, setMessage, handle } = useAccountForm();
   const needsParent = role === 'learner' && requiresParent(birthDate);
   const submit = handle(async (form) => {
-    await identityRequest('/auth/register', { ...Object.fromEntries(form), role });
+    const registration = { ...Object.fromEntries(form), role, ...(role === 'learner' ? { birth_date: birthDate } : {}) };
+    if (preview?.role !== undefined) {
+      if (preview.role !== 'parent' || !needsParent) throw new AccountError('Exit developer preview to register a real account.');
+      await accountRequest('/auth/register', registration);
+      reloadChildren();
+      setMessage('Sample child account added in developer preview.');
+      return;
+    }
+    await identityRequest('/auth/register', registration);
     setMessage(needsParent
       ? 'Check your email to verify your account. Your parent will receive a separate approval link.'
       : 'Check your email to verify your account before signing in.');
   });
   return (
-    <AccountFrame title="Create an account">
+    <AuthFrame title="Create your account" description="Your brighter future starts here." mode="registration"
+      switchAccount={<>Already have an account? <Link to={ROUTES.LOGIN} state={location.state}>Sign in</Link></>}>
       {message ? <p role="status">{message}</p> : (
         <form className="cb-account__form" onSubmit={submit}>
           <fieldset className="cb-account__roles">
-            <legend>Account type</legend>
+            <legend>I’m creating an account as a</legend>
             {roles.map(({ value, label }) => (
               <label key={value}>
                 <input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} />
@@ -160,44 +218,72 @@ export function RegistrationPage() {
               </label>
             ))}
           </fieldset>
-          <Field label="Full name" name="name" autoComplete="name" required maxLength={200} error={error?.fields.name} />
-          <Field label="Email" name="email" type="email" autoComplete="email" required error={error?.fields.email} />
+          <Field label="Full name" name="name" autoComplete="name" placeholder="Enter your full name" required maxLength={200} error={error?.fields.name} />
+          <Field label="Email address" name="email" type="email" autoComplete="email" placeholder="you@example.com" required error={error?.fields.email} />
           {role === 'learner' && (
-            <Field label="Date of birth" name="birth_date" type="date" autoComplete="bday" required
-              value={birthDate} onChange={(event) => setBirthDate(event.target.value)} error={error?.fields.birth_date} />
+            <fieldset className="cb-auth__birth">
+              <legend>Date of birth</legend>
+              <select aria-label="Birth day" autoComplete="bday-day" required value={birth.day}
+                onChange={event => setBirth({ ...birth, day: event.target.value })}>
+                <option value="">Day</option>
+                {Array.from({ length: 31 }, (_, i) => <option key={i}>{i + 1}</option>)}
+              </select>
+              <select aria-label="Birth month" autoComplete="bday-month" required value={birth.month}
+                onChange={event => setBirth({ ...birth, month: event.target.value })}>
+                <option value="">Month</option>
+                {Array.from({ length: 12 }, (_, i) => (
+                  <option key={i} value={i + 1}>{new Intl.DateTimeFormat('en', { month: 'long' }).format(new Date(2026, i, 1))}</option>
+                ))}
+              </select>
+              <select aria-label="Birth year" autoComplete="bday-year" required value={birth.year}
+                onChange={event => setBirth({ ...birth, year: event.target.value })}>
+                <option value="">Year</option>
+                {Array.from({ length: 121 }, (_, i) => <option key={i}>{new Date().getFullYear() - i}</option>)}
+              </select>
+              {error?.fields.birth_date && <small className="cb-account__error">{error.fields.birth_date}</small>}
+            </fieldset>
           )}
-          {needsParent && <Field label="Parent email" name="parent_email" type="email" required error={error?.fields.parent_email} />}
-          <Field label="Password" name="password" type="password" autoComplete="new-password" minLength={8} required error={error?.fields.password} />
+          {needsParent && <>
+            <Field label="Parent email" name="parent_email" type="email" placeholder="parent@example.com"
+              defaultValue={parentEmail} required error={error?.fields.parent_email} />
+            <small>Required for students under 13.</small>
+          </>}
+          <Field label="Password" name="password" type="password" autoComplete="new-password" placeholder="Create a password"
+            minLength={8} required error={error?.fields.password} />
+          <small>Use at least 8 characters.</small>
           <FormAlert error={error} />
-          <Button type="submit" disabled={saving}>{saving ? 'Creating account…' : 'Create account'}</Button>
+          <AuthSubmit disabled={saving}>{saving ? 'Creating account…' : `Create ${role === 'learner' ? 'student' : role} account`}</AuthSubmit>
         </form>
       )}
       <div className="cb-account__links">
-        <Link to={ROUTES.LOGIN} state={location.state}>Sign in</Link>
-        {import.meta.env.VITE_TERMS_URL && <a href={import.meta.env.VITE_TERMS_URL}>Terms of service</a>}
-        {import.meta.env.VITE_PRIVACY_URL && <a href={import.meta.env.VITE_PRIVACY_URL}>Privacy policy</a>}
-        {import.meta.env.VITE_SUPPORT_URL && <a href={import.meta.env.VITE_SUPPORT_URL}>Get support</a>}
+        {parentEmail && (
+          <Link className="cb-btn cb-btn--secondary" to={`${ROUTES.SETTINGS}?tab=children`}>Back to linked children</Link>
+        )}
       </div>
-    </AccountFrame>
+      <AuthTerms registering />
+    </AuthFrame>
   );
 }
 
 export function ForgotPasswordPage() {
   const { saving, error, message, setMessage, handle } = useAccountForm();
+  const { state } = useLocation();
   const submit = handle(async (form) => {
     const result = await identityRequest<{ message: string }>('/auth/forgot-password', { email: form.get('email') });
     setMessage(result.message);
   });
   return (
-    <AccountFrame title="Reset your password">
+    <AuthFrame title="Forgot password?" mode="recovery"
+      description="Enter the email address for your account and we’ll send you a password reset link.">
       <form className="cb-account__form" onSubmit={submit}>
-        <Field label="Email" name="email" type="email" autoComplete="email" required error={error?.fields.email} />
+        <Field label="Email address" name="email" type="email" autoComplete="email" placeholder="you@example.com"
+          defaultValue={typeof state?.email === 'string' ? state.email : undefined} required error={error?.fields.email} />
         <FormAlert error={error} />
         {message && <p role="status">{message}</p>}
-        <Button type="submit" disabled={saving}>{saving ? 'Sending…' : 'Send reset link'}</Button>
+        <AuthSubmit disabled={saving}>{saving ? 'Sending…' : 'Send reset link'}</AuthSubmit>
       </form>
       <div className="cb-account__links"><Link to={ROUTES.LOGIN}>Back to sign in</Link></div>
-    </AccountFrame>
+    </AuthFrame>
   );
 }
 
@@ -212,14 +298,17 @@ export function AccountLinkPage({ action }: { action: keyof typeof linkActions }
   const location = useLocation();
   const token = new URLSearchParams(location.hash.slice(1)).get('token');
   const { user, loading, approveLearner } = useAuth();
+  const { reloadChildren } = useFamilyView();
   const { saving, error, message, setMessage, handle } = useAccountForm();
   const details = linkActions[action];
   const parentAction = action === 'approve-learner';
   const setsPassword = action === 'reset-password' || action === 'accept-moderator';
   const submit = handle(async (form) => {
     if (!token) return;
-    if (parentAction) await approveLearner(token);
-    else {
+    if (parentAction) {
+      await approveLearner(token);
+      reloadChildren();
+    } else {
       const account = await identityRequest<AuthUser | undefined>(`/auth/${action}`, {
         token, ...(setsPassword ? { password: form.get('password') } : {}),
       });
@@ -231,7 +320,7 @@ export function AccountLinkPage({ action }: { action: keyof typeof linkActions }
     setMessage(details.success);
   });
   return (
-    <AccountFrame title={details.title}>
+    <AuthFrame title={details.title} mode="recovery">
       {!token ? <p role="alert">Open the complete link from your email to continue.</p>
         : message ? <p role="status">{message}</p>
           : parentAction && loading ? <p role="status">Restoring your session…</p>
@@ -241,7 +330,7 @@ export function AccountLinkPage({ action }: { action: keyof typeof linkActions }
               <form className="cb-account__form" onSubmit={submit}>
                 {setsPassword && <Field label="New password" name="password" type="password" autoComplete="new-password" required minLength={8} error={error?.fields.password} />}
                 <FormAlert error={error} />
-                <Button type="submit" disabled={saving}>{details.button}</Button>
+                <AuthSubmit disabled={saving}>{details.button}</AuthSubmit>
               </form>
             )}
       <div className="cb-account__links">
@@ -250,32 +339,112 @@ export function AccountLinkPage({ action }: { action: keyof typeof linkActions }
           {user ? 'Go to dashboard' : 'Sign in'}
         </Link>
       </div>
-    </AccountFrame>
+    </AuthFrame>
   );
 }
 
 export function SettingsPage() {
-  const { user, consent, chooseConsent } = useAuth();
+  const { user, consent, chooseConsent, accountRequest } = useAuth();
   const { children: linkedChildren } = useFamilyView();
   const location = useLocation();
+  const preview = useRolePreview()?.role === 'tutor';
+  const { handle, saving, message, setMessage, error } = useAccountForm();
   const childrenTab = user?.role === 'parent' && new URLSearchParams(location.search).get('tab') === 'children';
+  const resendInvitation = handle(async (form) => {
+    const result = await accountRequest<{ message: string }>('/parents/children/link', { email: form.get('email') });
+    setMessage(result.message);
+  });
   return (
-    <AccountFrame title={childrenTab ? 'Linked child accounts' : 'Account settings'}>
-      <p>{user?.name} · {user?.email}</p>
+    <WorkspacePage title={childrenTab ? 'Linked child accounts' : 'Account & Platform Settings'}
+      description={childrenTab ? undefined : 'Manage your account security, connected external services, subscriptions, and GDPR privacy rights.'}
+      back={childrenTab ? { to: ROUTES.SETTINGS, label: 'Back to account settings' } : undefined}>
       {childrenTab ? (
-        <>
+        <section className="cb-dashboard__card cb-workspace__card cb-account__child-card">
+          <p>{user?.name} · {user?.email}</p>
           {linkedChildren.length > 0 && <ul>{linkedChildren.map((child) => <li key={child.id}>{child.name}</li>)}</ul>}
-          <p>To link a child account, open the invitation sent when the child signed up with your email address.</p>
-          <div className="cb-account__links"><Link to={ROUTES.SETTINGS}>Back to account settings</Link></div>
-        </>
+          <p>Register a new learner under 13 with your parent email. Confirm the link from the invitation sent to you.</p>
+          <Link className="cb-btn cb-btn--primary" to={ROUTES.REGISTER} state={{ parentEmail: user?.email }}>Register a child account</Link>
+          <h2>Resend an approval link</h2>
+          <form className="cb-account__form" onSubmit={resendInvitation}>
+            <Field label="Child’s email" name="email" type="email" required />
+            <Button type="submit" variant="secondary" disabled={saving}>Resend approval link</Button>
+            <FormAlert error={error} />
+            {message && <p role="status">{message}</p>}
+          </form>
+          <div className="cb-account__links">
+            <Link className="cb-btn cb-btn--secondary" to={ROUTES.SETTINGS}>Back to account settings</Link>
+          </div>
+        </section>
       ) : (
-        <fieldset className="cb-account__settings">
-          <legend>Optional browser storage</legend>
-          <label><input type="radio" name="storage" checked={consent === 'allowed'} onChange={() => chooseConsent('allowed')} /> Allow</label>
-          <label><input type="radio" name="storage" checked={consent === 'declined'} onChange={() => chooseConsent('declined')} /> Decline</label>
-        </fieldset>
+        <div className="cb-workspace__columns cb-settings__columns">
+          <div className="cb-workspace__stack">
+            <section className="cb-dashboard__card cb-workspace__card">
+              <h2>Account &amp; Security</h2>
+              <dl className="cb-settings__details">
+                <div><dt>Full Name</dt><dd>{user?.name}</dd></div>
+                <div><dt>Email Address</dt><dd>{user?.email} {user?.status === 'active' && <span className="cb-dashboard__pill">Verified</span>}</dd></div>
+                <div><dt>Account Role</dt><dd className="cb-tutor__status">{user?.role === 'learner' ? 'Student' : user?.role}</dd></div>
+                <div><dt>Password</dt><dd>•••••••••••• <Link className="cb-btn cb-btn--secondary" to={ROUTES.FORGOT_PASSWORD}
+                  state={{ email: user?.email }}>Reset Password</Link></dd></div>
+              </dl>
+              {user?.role === 'parent' && <Link className="cb-btn cb-btn--secondary" to={`${ROUTES.SETTINGS}?tab=children`}>Manage child accounts</Link>}
+            </section>
+            {(user?.role === 'tutor' || user?.role === 'learner') && (
+              <section className="cb-dashboard__card cb-workspace__card">
+                <h2>External Service Integrations</h2>
+                <div className="cb-settings__item">
+                  <div><h3>Google Calendar {preview && <span className="cb-dashboard__pill">Connected</span>}</h3><p>{preview ? 'Automatically syncs confirmed, rescheduled, and cancelled bookings.' : 'Calendar integration is currently unavailable.'}</p></div>
+                  <Button type="button" variant="secondary" disabled>{preview ? 'Revoke Access' : 'Connect Calendar'}</Button>
+                </div>
+                {user.role === 'tutor' && <div className="cb-settings__item">
+                  <div><h3>Zoom Video Conferencing {preview && <span className="cb-dashboard__pill">Connected</span>}</h3><p>{preview ? 'Required to generate online meeting links for confirmed lessons.' : 'Zoom integration is currently unavailable.'}</p></div>
+                  <Button type="button" variant="secondary" disabled>{preview ? 'Disconnect Zoom' : 'Connect Zoom'}</Button>
+                </div>}
+              </section>
+            )}
+            <section className="cb-dashboard__card cb-workspace__card">
+              <h2>Privacy &amp; GDPR Data Rights</h2>
+              <div className="cb-settings__item">
+                <div><h3>Export Account Data</h3><p>Download a machine-readable JSON export of your account data.</p></div>
+                <Button type="button" variant="secondary" disabled>Export Data (JSON)</Button>
+              </div>
+              <div className="cb-settings__item">
+                <div><h3>Permanent Account Deletion</h3><p>Request deletion of your account data.</p></div>
+                <Button type="button" variant="secondary" disabled>Request Account Deletion</Button>
+              </div>
+              <fieldset className="cb-account__settings">
+                <legend>Optional browser storage</legend>
+                <label><input type="radio" name="storage" checked={consent === 'allowed'} onChange={() => chooseConsent('allowed')} /> Allow</label>
+                <label><input type="radio" name="storage" checked={consent === 'declined'} onChange={() => chooseConsent('declined')} /> Decline</label>
+              </fieldset>
+            </section>
+          </div>
+          {user?.role === 'tutor' && <div className="cb-workspace__stack">
+            <section className="cb-dashboard__card cb-workspace__card">
+              <h2>Payout &amp; Verification Status</h2>
+              <p><span className="cb-dashboard__pill">{preview ? 'Stripe Connect Verified' : 'Payout verification unavailable'}</span></p>
+              <p>{preview ? 'Payouts in PLN are enabled for bank account PL •••• 4821.' : 'Payout setup is currently unavailable.'}</p>
+              <div className="cb-workspace__side-actions"><Button type="button" variant="secondary" disabled>Manage Payout Settings</Button></div>
+            </section>
+            <section className="cb-dashboard__card cb-workspace__card">
+              <h2>Tutor Subscriptions</h2>
+              <h3>Platform Visibility Plan</h3>
+              <span className="cb-dashboard__pill">{preview ? 'Active (Paid Plan)' : 'Plan status unavailable'}</span>
+              <p>{preview ? 'Monthly visibility subscription active through Dec 24, 2026.' : 'Subscription management is currently unavailable.'}</p>
+              <h3>Verification Documents &amp; Diplomas</h3>
+              <p>Upload an academic diploma or certificate (PDF, PNG or JPG, up to 25 MB).</p>
+              {preview && <p className="cb-workspace__file">MSc in Mathematics — University of Wrocław <span className="cb-dashboard__pill">Verified</span></p>}
+              <Link className="cb-btn cb-btn--secondary" to={ROUTES.TUTOR_PROFILE}>+ Upload Document or Student ID</Link>
+              <hr />
+              <h3>Search Ranking Boost</h3>
+              {preview && <span className="cb-dashboard__pill">Active</span>}
+              <p>{preview ? 'Next renewal: Dec 15, 2026 via Stripe.' : 'Search boost is currently unavailable.'}</p>
+              <div className="cb-workspace__side-actions"><Button type="button" variant="secondary" disabled>Manage Subscriptions</Button></div>
+            </section>
+          </div>}
+        </div>
       )}
-    </AccountFrame>
+    </WorkspacePage>
   );
 }
 

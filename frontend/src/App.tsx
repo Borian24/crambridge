@@ -15,9 +15,10 @@ import { SampleOfferFormPage } from './pages/SampleOfferFormPage';
 import { PublicAvailabilityPage, TutorAvailabilityPage } from './pages/AvailabilityPages';
 import { LandingPage } from './pages/LandingPage';
 import { EditTutorOfferPage, TutorOfferEditor, TutorOffersPage } from './pages/OfferPages';
-import { ResourceDraftPage } from './pages/ResourceDraftPage';
+import { EditResourceDraftPage, ResourceDraftPage, TutorResourcesPage } from './pages/ResourceDraftPage';
 import { PublicTutorPage } from './pages/PublicTutorPage';
-import { TutorDashboardPage, TutorProfilePage, TutorVerificationPage } from './pages/TutorProfilePage';
+import { TutorDashboardPage } from './pages/TutorDashboardPage';
+import { TutorProfilePage, TutorVerificationPage } from './pages/TutorProfilePage';
 import { DASHBOARDS, ROUTES } from './routes/paths';
 
 const PlaceholderPage = lazy(() =>
@@ -95,9 +96,15 @@ function Workspace() {
           <Route path={`${ROUTES.TUTOR_OFFERS}/:offerId`} element={
             <ProtectedRoute roles={['tutor']}><EditTutorOfferPage /></ProtectedRoute>
           } />
-          <Route path={ROUTES.TUTOR_RESOURCES} element={
+        <Route path={ROUTES.TUTOR_RESOURCES} element={
+          <ProtectedRoute roles={['tutor']}><TutorResourcesPage /></ProtectedRoute>
+        } />
+        <Route path={ROUTES.TUTOR_RESOURCE_NEW} element={
             <ProtectedRoute roles={['tutor']}><ResourceDraftPage /></ProtectedRoute>
           } />
+        <Route path={`${ROUTES.TUTOR_RESOURCES}/:resourceId`} element={
+          <ProtectedRoute roles={['tutor']}><EditResourceDraftPage /></ProtectedRoute>
+        } />
           {protectedPages.map(({ path, title, roles, allowChildView }) => (
             <Route key={path} path={path} element={
               <ProtectedRoute roles={roles} allowChildView={allowChildView}>

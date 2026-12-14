@@ -88,3 +88,11 @@ def update_draft(offer_id: PositiveInt, payload: OfferDraft, db: Database, tutor
     if offer.visibility_status != PublicationStatus.draft:
         raise HTTPException(409, "Only draft offers can be changed here.")
     return save_draft(payload, offer, db)
+
+
+@router.delete(DRAFTS + "/{offer_id}", status_code=204)
+def delete_draft(offer_id: PositiveInt, db: Database, tutor: Tutor):
+    offer = owned_offer(db, tutor, offer_id, for_update=True)
+    if offer.visibility_status != PublicationStatus.draft:
+        raise HTTPException(409, "Only draft offers can be deleted here.")
+    db.delete(offer)

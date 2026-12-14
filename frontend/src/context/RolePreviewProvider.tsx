@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { AuthContext, useAuth, type AuthUser, type Consent, type UserRole } from './AuthContext';
 import { createPreviewRequest } from './previewData';
 import { RolePreviewContext } from './RolePreview';
@@ -6,14 +6,20 @@ import { RolePreviewContext } from './RolePreview';
 const demoUsers: Record<UserRole, Omit<AuthUser, 'status'>> = {
   learner: { id: 'preview-learner', role: 'learner', name: 'Kacper Nowak', email: 'kacper@example.com' },
   parent: { id: 'preview-parent', role: 'parent', name: 'Anna Kowalska', email: 'anna@example.com' },
-  tutor: { id: 'preview-tutor', role: 'tutor', name: 'Dr. Piotr Zielinski', email: 'piotr@example.com' },
+  tutor: { id: 'preview-tutor', role: 'tutor', name: 'Katarzyna Nowak', email: 'katarzyna@example.com' },
   moderator: { id: 'preview-moderator', role: 'moderator', name: 'Ewa Dabrowska', email: 'ewa@example.com' },
 };
 
 export function RolePreviewProvider({ children }: { children: ReactNode }) {
   const auth = useAuth();
   const [role, selectRole] = useState<UserRole | null>();
-  const [accountRequest] = useState(createPreviewRequest);
+  const [previewRequest] = useState(createPreviewRequest);
+  const accountRequest = useCallback(async <T,>(path: string, body?: object, method?: string): Promise<T> => {
+    if (path === '/notifications' && role !== 'tutor') {
+      return { items: [], unread_count: 0 } as T;
+    }
+    return previewRequest<T>(path, body, method);
+  }, [previewRequest, role]);
   const [consent, chooseConsent] = useState<Consent>('declined');
 
   // Preview data stays in this tab. The real session and API are kept outside this provider.

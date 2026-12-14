@@ -1,6 +1,6 @@
 import { useEffect, useState, type SubmitEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Navbar } from '../components/layout/Navbar';
+import { WorkspacePage } from '../components/layout/WorkspacePage';
 import { Button } from '../components/ui/Button';
 import { AccountError } from '../config/identity';
 import { useAuth } from '../context/AuthContext';
@@ -11,6 +11,7 @@ interface Claim {
   id?: number;
   label: string;
   proof_file_id: number | null;
+  proof_file_name?: string | null;
   verification_status?: string;
 }
 
@@ -18,6 +19,7 @@ interface Profile {
   id?: number;
   experience_description: string;
   profile_image_id: number | null;
+  profile_image_name?: string | null;
   qualifications: Claim[];
 }
 
@@ -34,13 +36,9 @@ function editable(profile: Profile): EditableProfile {
 
 function TutorPage({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <>
-      <Navbar />
-      <main className="cb-container cb-tutor">
-        <h1>{title}</h1>
-        {children}
-      </main>
-    </>
+    <WorkspacePage title={title}>
+      <section className="cb-dashboard__card cb-workspace__card">{children}</section>
+    </WorkspacePage>
   );
 }
 
@@ -74,13 +72,13 @@ export function TutorProfilePage() {
     setUploadError(undefined);
     setUpdated(false);
     try {
-      const saved = await accountRequest<{ id: number }>(
+      const saved = await accountRequest<{ id: number; file_name: string }>(
         `${PROFILE_API}/files?${new URLSearchParams({ name: file.name })}`, file,
       );
       if (field === 'profile-image') {
-        setProfile((current) => current && ({ ...current, profile_image_id: saved.id }));
+        setProfile((current) => current && ({ ...current, profile_image_id: saved.id, profile_image_name: saved.file_name }));
       } else {
-        editClaim(field, { proof_file_id: saved.id });
+        editClaim(field, { proof_file_id: saved.id, proof_file_name: saved.file_name });
       }
     } catch (problem) {
       setUploadError({
@@ -118,7 +116,6 @@ export function TutorProfilePage() {
   return (
     <TutorPage title="Tutor profile">
       {error && <p role="alert" className="cb-tutor__error">{error}</p>}
-      {updated && <p role="status">Profile saved.</p>}
       {!profile && !error && <p role="status">Loading your profile…</p>}
       {profile && (
         <form className="cb-tutor__form" onSubmit={save}>
@@ -136,9 +133,9 @@ export function TutorProfilePage() {
           {uploadError?.field === 'profile-image' && <p role="alert" className="cb-tutor__error">{uploadError.detail}</p>}
           {profile.profile_image_id && (
             <div className="cb-tutor__row">
-              <span>Image attached</span>
+              <span>{profile.profile_image_name ?? 'Profile image'}</span>
               <Button variant="secondary" type="button" disabled={busy}
-                onClick={() => { setProfile({ ...profile, profile_image_id: null }); setUpdated(false); }}>
+                onClick={() => { setProfile({ ...profile, profile_image_id: null, profile_image_name: null }); setUpdated(false); }}>
                 Remove image
               </Button>
             </div>
@@ -155,11 +152,11 @@ export function TutorProfilePage() {
                 onChange={(event) => { void upload(claim.key, event.target.files?.[0]); event.target.value = ''; }} />
               {uploadError?.field === claim.key && <p role="alert" className="cb-tutor__error">{uploadError.detail}</p>}
               <div className="cb-tutor__row">
-                {claim.proof_file_id && <span>Private document attached</span>}
+                {claim.proof_file_id && <span>{claim.proof_file_name ?? 'Supporting document'}</span>}
                 {claim.verification_status && <span>Review status · {claim.verification_status}</span>}
                 {claim.proof_file_id && (
                   <Button variant="secondary" type="button" disabled={busy}
-                    onClick={() => editClaim(claim.key, { proof_file_id: null })}>Remove document</Button>
+                    onClick={() => editClaim(claim.key, { proof_file_id: null, proof_file_name: null })}>Remove document</Button>
                 )}
                 <Button variant="secondary" type="button" disabled={busy} onClick={() => {
                   setProfile({ ...profile, qualifications: profile.qualifications.filter((item) => item.key !== claim.key) });
@@ -176,21 +173,13 @@ export function TutorProfilePage() {
                 setUpdated(false);
               }}>Add qualification</Button>
             <Button type="submit" disabled={busy}>Save profile</Button>
+            {updated && <p className="cb-tutor__feedback" role="status">Profile saved.</p>}
           </div>
         </form>
       )}
     </TutorPage>
   );
 }
-
-const dashboardLinks = [
-  { title: 'Profile', path: ROUTES.TUTOR_PROFILE, action: 'Edit profile' },
-  { title: 'Offers', path: ROUTES.TUTOR_OFFERS, action: 'Manage offers' },
-  { title: 'Resources', path: ROUTES.TUTOR_RESOURCES, action: 'Manage resources' },
-  { title: 'Schedule', path: ROUTES.TUTOR_SCHEDULE, action: 'Manage availability' },
-  { title: 'Verification', path: ROUTES.TUTOR_VERIFICATION, action: 'View qualification status' },
-  { title: 'Earnings', path: ROUTES.TUTOR_EARNINGS, action: 'View earnings' },
-];
 
 export function TutorVerificationPage() {
   const { accountRequest } = useAuth();
@@ -216,49 +205,7 @@ export function TutorVerificationPage() {
           </li>
         ))}
       </ul>
-      <Link to={ROUTES.TUTOR_PROFILE}>Edit qualifications</Link>
-    </TutorPage>
-  );
-}
-
-export function TutorDashboardPage() {
-  const { accountRequest, user } = useAuth();
-  const [profile, setProfile] = useState<Profile | null>();
-  const [summaries, setSummaries] = useState<Record<string, string>>({});
-  useEffect(() => {
-    let active = true;
-    accountRequest<Profile | null>(PROFILE_API)
-      .then((result) => { if (active) setProfile(result); })
-      .catch(() => undefined);
-    const sources = [
-      { path: ROUTES.TUTOR_OFFERS, endpoint: '/tutors/me/offers', label: 'offers' },
-      { path: ROUTES.TUTOR_RESOURCES, endpoint: '/tutors/me/resources', label: 'resources' },
-      { path: ROUTES.TUTOR_SCHEDULE, endpoint: '/tutors/me/availability', label: 'availability windows' },
-    ];
-    for (const { path, endpoint, label } of sources) {
-      accountRequest<unknown[]>(endpoint)
-        .then((records) => {
-          if (active) setSummaries((previous) => ({ ...previous, [path]: `${records.length} ${label}` }));
-        })
-        .catch(() => undefined);
-    }
-    return () => { active = false; };
-  }, [accountRequest, user?.id]);
-
-  return (
-    <TutorPage title="Tutor dashboard">
-      <div className="cb-tutor__dashboard">
-        {dashboardLinks.map((section) => (
-          <section key={section.path}>
-            <h2>{section.title}</h2>
-            {section.path === ROUTES.TUTOR_PROFILE && profile?.experience_description && (
-              <p>{profile.experience_description}</p>
-            )}
-            {summaries[section.path] !== undefined && <p>{summaries[section.path]}</p>}
-            <Link to={section.path}>{section.path === ROUTES.TUTOR_PROFILE && profile === null ? 'Create profile' : section.action}</Link>
-          </section>
-        ))}
-      </div>
+      <Link className="cb-btn cb-btn--secondary" to={ROUTES.TUTOR_PROFILE}>Edit qualifications</Link>
     </TutorPage>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronDown, ChevronUp, LayoutDashboard, LogOut, Settings, UserPlus, Users } from 'lucide-react';
+import { ChevronDown, ChevronUp, LogOut, Settings, User, UserPlus, Users } from 'lucide-react';
 import { useAuth, type AuthUser, type UserRole } from '../../context/AuthContext';
 import { useFamilyView } from '../../context/FamilyView';
 import { ROUTES } from '../../routes/paths';
@@ -13,23 +13,6 @@ interface ProfileDropdownProps {
 
 const roleLabels: Record<UserRole, string> = {
   learner: 'Student', parent: 'Parent', tutor: 'Tutor', moderator: 'Moderator',
-};
-
-const roleLinks: Record<UserRole, { label: string; to: string }[]> = {
-  learner: [
-    { label: 'My Bookings', to: ROUTES.BOOKINGS },
-    { label: 'My Library', to: ROUTES.LIBRARY },
-  ],
-  parent: [{ label: 'Parent Dashboard', to: ROUTES.PARENT_DASHBOARD }],
-  tutor: [
-    { label: 'Tutor Dashboard', to: ROUTES.TUTOR_DASHBOARD },
-    { label: 'Edit Tutor Profile', to: ROUTES.TUTOR_PROFILE },
-    { label: 'My Offers', to: ROUTES.TUTOR_OFFERS },
-  ],
-  moderator: [
-    { label: 'Moderation Queue', to: ROUTES.MODERATION_QUEUE },
-    { label: 'Resolved Cases', to: ROUTES.MODERATION_RESOLVED },
-  ],
 };
 
 function initials(name: string) {
@@ -105,16 +88,19 @@ export function ProfileDropdown({ user, isDarkHeader = false }: ProfileDropdownP
       </button>
       <div id={panelId} className="cb-profile__panel" hidden={!open}>
         <div className="cb-profile__identity">
-          <strong>{user.name}</strong>
-          <small>{user.email}</small>
-          <small className="cb-profile__role">{roleLabels[user.role]}</small>
-          {activeChild && <small>Viewing {activeChild.name}’s account</small>}
+          <span className="cb-profile__initial" aria-hidden="true">{initials(user.name)}</span>
+          <div>
+            <strong>{user.name}</strong>
+            <small>{user.email}</small>
+            <small className="cb-profile__role">{roleLabels[user.role]}</small>
+            {activeChild && <small>Viewing {activeChild.name}’s account</small>}
+          </div>
         </div>
-        {roleLinks[activeChild ? 'learner' : user.role].map(({ label: linkLabel, to }) => (
-          <Link key={to} to={to} onClick={() => setOpen(false)}>
-            <LayoutDashboard size={16} aria-hidden="true" /> {linkLabel}
+        {user.role === 'tutor' && (
+          <Link to={ROUTES.TUTOR_PROFILE} onClick={() => setOpen(false)}>
+            <User size={16} aria-hidden="true" /> Edit Tutor Profile
           </Link>
-        ))}
+        )}
         <Link to={ROUTES.SETTINGS} onClick={() => setOpen(false)}>
           <Settings size={16} aria-hidden="true" /> Account &amp; Platform Settings
         </Link>
@@ -127,7 +113,11 @@ export function ProfileDropdown({ user, isDarkHeader = false }: ProfileDropdownP
             )}
             {linkedChildren.filter((child) => child.id !== activeChild?.id).map((child) => (
               <button key={child.id} type="button" onClick={() => switchView(child.id)}>
-                <Users size={16} aria-hidden="true" /> Switch to {child.name.split(' ')[0]}’s View
+                <Users size={16} aria-hidden="true" />
+                <span>
+                  Switch to {child.name.split(' ')[0]}’s View
+                  <small className="cb-profile__child-label">{child.name} · Linked Minor</small>
+                </span>
               </button>
             ))}
             <Link to={`${ROUTES.SETTINGS}?tab=children`} onClick={() => setOpen(false)}>
