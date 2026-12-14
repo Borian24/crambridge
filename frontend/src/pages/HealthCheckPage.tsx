@@ -10,23 +10,24 @@ type Health =
   | { state: 'ok'; status: string }
   | { state: 'error' };
 
+async function fetchHealth(): Promise<Health> {
+  try {
+    const response = await fetch(`${API_URL}/health`);
+    if (!response.ok) return { state: 'error' };
+    const data = await response.json();
+    return { state: 'ok', status: data.status };
+  } catch {
+    return { state: 'error' };
+  }
+}
+
 export function HealthCheckPage() {
   const [health, setHealth] = useState<Health>({ state: 'loading' });
 
-  async function checkHealth() {
-    setHealth({ state: 'loading' });
-    try {
-      const res = await fetch(`${API_URL}/health`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      setHealth({ state: 'ok', status: data.status });
-    } catch {
-      setHealth({ state: 'error' });
-    }
-  }
-
   useEffect(() => {
-    checkHealth();
+    let active = true;
+    void fetchHealth().then((result) => { if (active) setHealth(result); });
+    return () => { active = false; };
   }, []);
 
   return (
@@ -39,7 +40,10 @@ export function HealthCheckPage() {
         {health.state === 'error' && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             <span>Cannot reach the API. Make sure the backend is running.</span>
-            <Button variant="secondary" onClick={checkHealth}>
+            <Button variant="secondary" onClick={() => {
+              setHealth({ state: 'loading' });
+              void fetchHealth().then(setHealth);
+            }}>
               Retry
             </Button>
           </div>

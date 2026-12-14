@@ -1,0 +1,106 @@
+.cb-account {
+  display: grid;
+  justify-items: center;
+  padding-block: clamp(24px, 7vw, 72px);
+}
+
+.cb-account__card {
+  width: min(100%, 480px);
+  padding: clamp(20px, 5vw, 36px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.cb-account__card h1 {
+  font: 700 clamp(1.75rem, 5vw, 2.4rem) var(--font-display);
+  margin: 0 0 20px;
+}
+
+.cb-account__form, .cb-account__field {
+  display: grid;
+  gap: 14px;
+}
+
+.cb-account__field {
+  gap: 5px;
+}
+
+.cb-account__field label, .cb-account__roles legend {
+  font-weight: 600;
+}
+
+.cb-account__input {
+  display: flex;
+  gap: 8px;
+}
+
+.cb-account__input input {
+  min-width: 0;
+  flex: 1;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-primary);
+  background: var(--color-bg-page);
+  font-size: 1rem;
+}
+
+.cb-account__input button, .cb-account__inline-action {
+  border: 0;
+  color: var(--color-brand-olive);
+  background: transparent;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.cb-account__roles, .cb-account__settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 6px 0;
+  margin: 0;
+  border: 0;
+}
+
+.cb-account__roles label, .cb-account__check, .cb-account__settings label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cb-account__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 20px;
+  color: var(--color-brand-olive);
+  text-decoration: underline;
+}
+
+.cb-account__error {
+  color: var(--color-danger);
+}
+
+.cb-account__error[role="alert"] {
+  margin: 0;
+}
+
+.cb-storage {
+  position: fixed;
+  z-index: 60;
+  inset-inline-end: 16px;
+  inset-block-end: 16px;
+  width: min(calc(100vw - 32px), 336px);
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-lg);
+}
+
+.cb-storage p { margin-block: 6px 12px; }
+.cb-storage__actions { display: flex; flex-wrap: wrap; gap: 8px; }

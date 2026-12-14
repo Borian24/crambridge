@@ -6,8 +6,8 @@ from sqlalchemy import pool
 
 from alembic import context
 
+from app import availability, identity, notifications, offers, resources, storage, tutor_profiles
 from app.db import Base
-# import app.models  # later: feature tickets import their models here
 
 
 # this is the Alembic Config object, which provides

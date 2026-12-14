@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Bell, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { useAuth, type AuthUser } from '../../context/AuthContext';
 import { ROUTES } from '../../routes/paths';
 import { Button } from '../ui/Button';
 import { ProfileDropdown } from './ProfileDropdown';
+import { Notifications } from './Notifications';
 import './Navbar.css';
 
 interface NavbarProps {
@@ -24,11 +25,11 @@ function getNavItems(user: AuthUser | null): NavItem[] {
     ];
   }
 
-  if (user.role === 'parent' && !user.activeChildId) {
+  if (user.role === 'parent') {
     return [{ label: 'Parent Dashboard', to: ROUTES.PARENT_DASHBOARD }];
   }
 
-  if (user.role === 'student' || (user.role === 'parent' && user.activeChildId)) {
+  if (user.role === 'learner') {
     return [
       { label: 'Find Tutors', to: ROUTES.TUTORS },
       { label: 'Study Resources', to: ROUTES.RESOURCES },
@@ -97,14 +98,8 @@ export function Navbar({ variant = 'solid' }: NavbarProps) {
             </>
           ) : (
             <>
-              <button
-                type="button"
-                aria-label="Notifications"
-                className="cb-navbar__bell"
-              >
-                <Bell size={18} />
-              </button>
-              <ProfileDropdown user={user} isDarkHeader={isHero} />
+              <Notifications key={user.id} />
+              <ProfileDropdown key={user.id} user={user} isDarkHeader={isHero} />
             </>
           )}
 

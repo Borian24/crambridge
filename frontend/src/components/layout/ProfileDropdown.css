@@ -1,134 +1,82 @@
-.cb-profile {
-  position: relative;
-}
+.cb-profile { position: relative; }
 
 .cb-profile__trigger {
-  min-height: 44px;
-  padding: 4px 14px 4px 6px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border);
-  background-color: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 0.875rem;
-  font-weight: 600;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 10px 4px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
   cursor: pointer;
+  font-weight: 600;
 }
 
-.cb-profile__trigger--hero {
-  background-color: rgba(255, 255, 255, 0.12);
+.cb-profile__trigger--dark {
   border-color: var(--color-border-glass);
+  background: var(--color-bg-glass-light);
   color: var(--color-text-inverse);
 }
 
-.cb-profile__avatar {
+.cb-profile__initial {
+  display: grid;
   width: 32px;
   height: 32px;
+  place-items: center;
   border-radius: 50%;
-  background-color: var(--color-brand-olive);
+  background: var(--color-brand-olive);
   color: var(--color-text-inverse);
-  font-size: 0.75rem;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.cb-profile__menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  width: 280px;
-  max-width: calc(100vw - 24px);
-  max-height: calc(100vh - 88px);
-  overflow-y: auto;
-  background-color: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
-  z-index: 60;
-}
-
-.cb-profile__header {
-  padding: 16px;
-  border-bottom: 1px solid var(--color-border);
 }
 
 .cb-profile__name {
-  font-weight: 700;
-  font-size: 0.9375rem;
+  max-width: min(18vw, 160px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.cb-profile__email {
-  font-size: 0.8125rem;
-  color: var(--color-text-secondary);
-  margin-top: 2px;
-}
-
-.cb-profile__badge {
-  display: inline-block;
-  margin-top: 8px;
-  padding: 2px 10px;
-  border-radius: var(--radius-pill);
-  background-color: rgba(74, 98, 43, 0.14);
-  color: var(--color-brand-olive);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.cb-profile__section {
+.cb-profile__panel {
+  position: absolute;
+  z-index: 50;
+  inset-inline-end: 0;
+  inset-block-start: calc(100% + 8px);
+  width: min(240px, calc(100vw - 32px));
   padding: 6px;
-}
-
-.cb-profile__footer {
-  padding: 6px;
-  border-top: 1px solid var(--color-border);
-}
-
-.cb-profile__item {
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
   color: var(--color-text-primary);
+  box-shadow: var(--shadow-lg);
+}
+
+.cb-profile__identity {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+
+.cb-profile__role { text-transform: capitalize; }
+
+.cb-profile__panel a, .cb-profile__panel button {
   display: flex;
   align-items: center;
-  gap: 12px;
-  text-align: left;
-  font-size: 0.875rem;
-  font-weight: 500;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  font: inherit;
   cursor: pointer;
 }
 
-.cb-profile__item:hover {
-  background-color: var(--color-bg-page);
-}
-
-.cb-profile__item-stack {
-  display: flex;
-  flex-direction: column;
-}
-
-.cb-profile__item-stack small {
-  font-size: 0.75rem;
-  color: var(--color-text-secondary);
-}
-
-.cb-profile__item--danger {
-  color: #b42318;
-}
-
-@media (max-width: 480px) {
-  .cb-profile__label {
-    display: none;
-  }
-
-  .cb-profile__trigger {
-    padding-right: 10px;
-  }
+.cb-profile__panel a:hover, .cb-profile__panel button:hover {
+  background: var(--color-bg-page);
 }

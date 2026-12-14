@@ -212,47 +212,6 @@
   color: var(--color-brand-sage);
 }
 
-/* Preview Footer */
-.cb-preview-bar {
-  background-color: var(--color-bg-surface);
-  border-top: 1px solid var(--color-border);
-  padding-block: 12px;
-  font-size: 0.8125rem;
-  color: var(--color-text-secondary);
-}
-
-.cb-preview-bar__inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.cb-preview-bar__buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.cb-role-chip {
-  min-height: 32px;
-  padding: 0 12px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border);
-  background: var(--color-bg-page);
-  color: var(--color-text-primary);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.cb-role-chip--active {
-  background: var(--color-brand-olive);
-  border-color: var(--color-brand-olive);
-  color: var(--color-text-inverse);
-}
-
 /* Custom Search Bar Dropdowns */
 .cb-select {
   position: relative;

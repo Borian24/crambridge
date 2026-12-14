@@ -1,14 +1,41 @@
-import { lazy, Suspense } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, type ReactNode } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { PageSkeleton } from './components/ui/Skeleton';
-import { AuthProvider } from './context/AuthContext';
+import { useAuth, type UserRole } from './context/AuthContext';
+import { AuthProvider } from './context/AuthProvider';
+import {
+  AccountLinkPage, ForgotPasswordPage, LoginPage, RegistrationPage, SettingsPage, StorageConsent,
+} from './pages/AccountPages';
 import { HealthCheckPage } from './pages/HealthCheckPage';
+import { PublicAvailabilityPage, TutorAvailabilityPage } from './pages/AvailabilityPages';
 import { LandingPage } from './pages/LandingPage';
-import { ROUTES } from './routes/paths';
+import { EditTutorOfferPage, TutorOfferEditor, TutorOffersPage } from './pages/OfferPages';
+import { ResourceDraftPage } from './pages/ResourceDraftPage';
+import { PublicTutorPage } from './pages/PublicTutorPage';
+import { TutorDashboardPage, TutorProfilePage, TutorVerificationPage } from './pages/TutorProfilePage';
+import { DASHBOARDS, ROUTES } from './routes/paths';
 
 const PlaceholderPage = lazy(() =>
   import('./pages/PlaceholderPage').then((m) => ({ default: m.PlaceholderPage })),
 );
+
+function ProtectedRoute({ children, roles }: { children: ReactNode; roles?: UserRole[] }) {
+  const { user, loading } = useAuth();
+  if (loading) return <PageSkeleton />;
+  if (!user) return <Navigate to={ROUTES.LOGIN} replace />;
+  if (roles && !roles.includes(user.role)) return <Navigate to={DASHBOARDS[user.role]} replace />;
+  return children;
+}
+
+const protectedPages: { path: string; title: string; roles: UserRole[] }[] = [
+  { path: ROUTES.BOOKINGS, title: 'My bookings', roles: ['learner'] },
+  { path: ROUTES.LIBRARY, title: 'My library', roles: ['learner'] },
+  { path: ROUTES.MESSAGES, title: 'Messages', roles: ['learner', 'tutor'] },
+  { path: ROUTES.PARENT_DASHBOARD, title: 'Parent dashboard', roles: ['parent'] },
+  { path: ROUTES.TUTOR_EARNINGS, title: 'Tutor earnings', roles: ['tutor'] },
+  { path: ROUTES.MODERATION_QUEUE, title: 'Moderation queue', roles: ['moderator'] },
+  { path: ROUTES.MODERATION_RESOLVED, title: 'Resolved cases', roles: ['moderator'] },
+];
 
 export default function App() {
   return (
@@ -18,21 +45,51 @@ export default function App() {
           <Routes>
             <Route path={ROUTES.HOME} element={<LandingPage />} />
             <Route path={ROUTES.TUTORS} element={<PlaceholderPage title="Find Tutors" />} />
+            <Route path="/tutors/:tutorId" element={<PublicTutorPage />} />
+            <Route path="/tutors/:tutorId/availability" element={<PublicAvailabilityPage />} />
             <Route path={ROUTES.RESOURCES} element={<PlaceholderPage title="Study Resources" />} />
-            <Route path={ROUTES.LOGIN} element={<PlaceholderPage title="Sign In" />} />
-            <Route path={ROUTES.REGISTER} element={<PlaceholderPage title="Create Account" />} />
-            <Route
-              path={ROUTES.SETTINGS}
-              element={<PlaceholderPage title="Account & Platform Settings" />}
-            />
+            <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+            <Route path={ROUTES.REGISTER} element={<RegistrationPage />} />
+            <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
+            <Route path={ROUTES.RESET_PASSWORD} element={<AccountLinkPage key="reset" action="reset-password" />} />
+            <Route path={ROUTES.VERIFY_EMAIL} element={<AccountLinkPage key="verify" action="verify-email" />} />
+            <Route path={ROUTES.APPROVE_LEARNER} element={<AccountLinkPage key="approve" action="approve-learner" />} />
+            <Route path={ROUTES.ACCEPT_MODERATOR} element={<AccountLinkPage key="moderator" action="accept-moderator" />} />
+            <Route path={ROUTES.SETTINGS} element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+            <Route path={ROUTES.TUTOR_DASHBOARD} element={
+              <ProtectedRoute roles={['tutor']}><TutorDashboardPage /></ProtectedRoute>
+            } />
+            <Route path={ROUTES.TUTOR_PROFILE} element={
+              <ProtectedRoute roles={['tutor']}><TutorProfilePage /></ProtectedRoute>
+            } />
+            <Route path={ROUTES.TUTOR_VERIFICATION} element={
+              <ProtectedRoute roles={['tutor']}><TutorVerificationPage /></ProtectedRoute>
+            } />
+            <Route path={ROUTES.TUTOR_SCHEDULE} element={
+              <ProtectedRoute roles={['tutor']}><TutorAvailabilityPage /></ProtectedRoute>
+            } />
+            <Route path={ROUTES.TUTOR_OFFERS} element={
+              <ProtectedRoute roles={['tutor']}><TutorOffersPage /></ProtectedRoute>
+            } />
+            <Route path={ROUTES.TUTOR_OFFER_NEW} element={
+              <ProtectedRoute roles={['tutor']}><TutorOfferEditor /></ProtectedRoute>
+            } />
+            <Route path={`${ROUTES.TUTOR_OFFERS}/:offerId`} element={
+              <ProtectedRoute roles={['tutor']}><EditTutorOfferPage /></ProtectedRoute>
+            } />
+            <Route path={ROUTES.TUTOR_RESOURCES} element={
+              <ProtectedRoute roles={['tutor']}><ResourceDraftPage /></ProtectedRoute>
+            } />
+            {protectedPages.map(({ path, title, roles }) => (
+              <Route key={path} path={path} element={
+                <ProtectedRoute roles={roles}><PlaceholderPage title={title} /></ProtectedRoute>
+              } />
+            ))}
             <Route path={ROUTES.DEV_HEALTH} element={<HealthCheckPage />} />
             <Route path="*" element={<PlaceholderPage title="Page" />} />
-            <Route
-              path={ROUTES.PARENT_DASHBOARD}
-              element={<PlaceholderPage title="Parent Dashboard" />}
-            />
           </Routes>
         </Suspense>
+        <StorageConsent />
       </BrowserRouter>
     </AuthProvider>
   );
