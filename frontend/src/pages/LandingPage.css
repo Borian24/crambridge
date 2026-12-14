@@ -212,7 +212,6 @@
   color: var(--color-brand-sage);
 }
 
-/* Preview Footer */
 .cb-preview-bar {
   background-color: var(--color-bg-surface);
   border-top: 1px solid var(--color-border);
@@ -237,20 +236,25 @@
 
 .cb-role-chip {
   min-height: 32px;
-  padding: 0 12px;
-  border-radius: var(--radius-pill);
+  padding-inline: 12px;
   border: 1px solid var(--color-border);
-  background: var(--color-bg-page);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-bg-page);
   color: var(--color-text-primary);
   font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
 }
 
-.cb-role-chip--active {
-  background: var(--color-brand-olive);
+.cb-role-chip[aria-pressed='true'] {
+  background-color: var(--color-brand-olive);
   border-color: var(--color-brand-olive);
   color: var(--color-text-inverse);
+}
+
+.cb-role-chip:focus-visible {
+  outline: 2px solid var(--color-brand-olive);
+  outline-offset: 2px;
 }
 
 /* Custom Search Bar Dropdowns */

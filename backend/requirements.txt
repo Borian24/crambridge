@@ -5,3 +5,10 @@ psycopg[binary]
 alembic
 pytest
 httpx
+email-validator
+pwdlib[argon2]
+PyJWT
+tzdata; platform_system == "Windows"
+boto3
+pypdf
+Pillow

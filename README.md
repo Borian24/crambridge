@@ -54,3 +54,57 @@ docker compose exec backend alembic revision --autogenerate -m "msg"  # new migr
 docker compose exec backend alembic downgrade -1                      # undo last migration
 ```
 Tests: `docker compose exec backend pytest`
+
+## Local accounts
+
+Set `AUTH_JWT_SECRET` in your local `.env` to a random secret as shown in
+`.env.example`. Run the Alembic upgrade before registering an account.
+When running the API directly with Uvicorn, load the same settings into its
+environment and use `127.0.0.1` for `SMTP_HOST` and your local PostgreSQL host
+and port for `DATABASE_URL`.
+
+The Compose stack includes Mailpit at [localhost:8025](http://localhost:8025).
+Open that inbox to retrieve verification, parental approval and account recovery
+links. Use an SMTP server with STARTTLS for normal delivery. Configure
+`FRONTEND_URL` to match the browser application.
+
+An operator with backend shell access can invite a moderator:
+
+```powershell
+docker compose exec backend python -m app.invite_moderator moderator@example.com "Demo Moderator"
+```
+
+Set `VITE_TERMS_URL`, `VITE_PRIVACY_URL` and `VITE_SUPPORT_URL` in the frontend
+environment when those destinations are available.
+
+## Private uploads
+
+The storage service uses a private Cloudflare R2 bucket configured with the
+`R2_*` environment variables. It validates PDF, PNG and JPEG content before
+uploading. The default `UPLOAD_MAX_BYTES` is exactly 25,000,000 bytes inclusive.
+Feature code must check ownership of the associated record before calling
+`store_upload`. An interrupted upload stays unavailable and can be identified
+by its database status.
+
+Run `docker compose exec backend python -m app.cleanup_uploads` to remove up to
+100 unreferenced uploads at least 24 hours old. Failed removals record a retry
+time. Attached files and files still referenced by tutor profiles or
+qualifications are retained.
+
+## Database backups
+
+The Compose backup service runs daily at 02:00 UTC while the stack is running.
+It writes PostgreSQL custom-format archives under `/backups` in the
+`db-backups` volume. Preserve that volume and copy the archives to separate,
+access-controlled storage if the deployment must recover from host loss.
+
+```powershell
+docker compose run --rm db-backup once
+docker compose logs db-backup
+```
+
+The job output records the UTC completion time and archive path or the stage
+that failed. Each run verifies the archive with `pg_restore --list` before
+publishing it. A failure leaves earlier archives intact. For a recovery drill,
+copy a completed archive and restore it into a separate empty database before
+comparing records.

@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { Bell, Menu, X } from 'lucide-react';
-import { useAuth, type AuthUser } from '../../context/AuthContext';
+import { useAuth } from '../../context/AuthContext';
 import { ROUTES } from '../../routes/paths';
 import { Button } from '../ui/Button';
-import { ProfileDropdown } from './ProfileDropdown';
+import { ProfileDropdown, type ProfileUser } from './ProfileDropdown';
+import { Notifications } from './Notifications';
 import './Navbar.css';
 
 interface NavbarProps {
   variant?: 'hero' | 'solid';
+  preview?: { user: ProfileUser | null; onSignOut: () => void };
 }
 
 interface NavItem {
@@ -16,7 +18,7 @@ interface NavItem {
   to: string;
 }
 
-function getNavItems(user: AuthUser | null): NavItem[] {
+function getNavItems(user: ProfileUser | null): NavItem[] {
   if (!user) {
     return [
       { label: 'Find Tutors', to: ROUTES.TUTORS },
@@ -24,11 +26,11 @@ function getNavItems(user: AuthUser | null): NavItem[] {
     ];
   }
 
-  if (user.role === 'parent' && !user.activeChildId) {
+  if (user.role === 'parent') {
     return [{ label: 'Parent Dashboard', to: ROUTES.PARENT_DASHBOARD }];
   }
 
-  if (user.role === 'student' || (user.role === 'parent' && user.activeChildId)) {
+  if (user.role === 'learner') {
     return [
       { label: 'Find Tutors', to: ROUTES.TUTORS },
       { label: 'Study Resources', to: ROUTES.RESOURCES },
@@ -54,8 +56,10 @@ function getNavItems(user: AuthUser | null): NavItem[] {
   ];
 }
 
-export function Navbar({ variant = 'solid' }: NavbarProps) {
-  const { user } = useAuth();
+export function Navbar({ variant = 'solid', preview }: NavbarProps) {
+  const { user: signedInUser } = useAuth();
+  // The role preview changes this header without creating a session.
+  const user = preview ? preview.user : signedInUser;
   const [mobileOpen, setMobileOpen] = useState(false);
   const isHero = variant === 'hero';
   const navItems = getNavItems(user);
@@ -97,14 +101,17 @@ export function Navbar({ variant = 'solid' }: NavbarProps) {
             </>
           ) : (
             <>
-              <button
-                type="button"
-                aria-label="Notifications"
-                className="cb-navbar__bell"
-              >
-                <Bell size={18} />
-              </button>
-              <ProfileDropdown user={user} isDarkHeader={isHero} />
+              {preview ? (
+                <button type="button" className="cb-navbar__bell" aria-label="Notifications (preview)" disabled>
+                  <Bell size={18} aria-hidden="true" />
+                </button>
+              ) : <Notifications key={user.id} />}
+              <ProfileDropdown
+                key={user.id}
+                user={user}
+                isDarkHeader={isHero}
+                previewSignOut={preview?.onSignOut}
+              />
             </>
           )}
 

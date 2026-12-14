@@ -1,4 +1,10 @@
 services:
+  mailpit:
+    image: axllent/mailpit:v1
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+
   db:
     image: postgres:16
     env_file: .env
@@ -23,5 +29,25 @@ services:
       db:
         condition: service_healthy
 
+  db-backup:
+    image: postgres:16
+    entrypoint: ["/bin/sh", "/opt/crambridge/postgres-backup.sh"]
+    command: ["daily"]
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      PGCONNECT_TIMEOUT: "10"
+    volumes:
+      - ./ops/postgres-backup.sh:/opt/crambridge/postgres-backup.sh:ro
+      - db-backups:/backups
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   db-data:
+  db-backups:

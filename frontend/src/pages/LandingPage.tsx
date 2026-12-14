@@ -2,8 +2,8 @@ import { useState, type SubmitEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Calendar, Search, ShieldCheck, Star } from 'lucide-react';
 import { Navbar } from '../components/layout/Navbar';
+import type { ProfileUser } from '../components/layout/ProfileDropdown';
 import { Button } from '../components/ui/Button';
-import { useAuth, type UserRole } from '../context/AuthContext';
 import { ROUTES } from '../routes/paths';
 import { SearchSelect } from '../components/ui/SearchSelect';
 import './LandingPage.css';
@@ -21,20 +21,20 @@ const FORMAT_OPTIONS = [
   { label: 'Hybrid', value: 'hybrid' },
 ];
 
-const DEMO_ROLES: Array<{ label: string; value: UserRole | null }> = [
-  { label: 'Guest', value: null },
-  { label: 'Student', value: 'student' },
-  { label: 'Parent', value: 'parent' },
-  { label: 'Tutor', value: 'tutor' },
-  { label: 'Moderator', value: 'moderator' },
+const PREVIEW_ROLES: { label: string; user: ProfileUser | null }[] = [
+  { label: 'Guest', user: null },
+  { label: 'Student', user: { id: 'preview-learner', role: 'learner', name: 'Kacper Nowak', email: 'kacper@example.com' } },
+  { label: 'Parent', user: { id: 'preview-parent', role: 'parent', name: 'Anna Kowalska', email: 'anna@example.com' } },
+  { label: 'Tutor', user: { id: 'preview-tutor', role: 'tutor', name: 'Dr. Piotr Zielinski', email: 'piotr@example.com' } },
+  { label: 'Moderator', user: { id: 'preview-moderator', role: 'moderator', name: 'Ewa Dabrowska', email: 'ewa@example.com' } },
 ];
 
 export function LandingPage() {
   const [subject, setSubject] = useState('');
   const [level, setLevel] = useState('');
   const [format, setFormat] = useState('');
+  const [previewUser, setPreviewUser] = useState<ProfileUser | null>();
   const navigate = useNavigate();
-  const { user, loginAsDemoRole } = useAuth();
 
   const handleSearch = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -49,7 +49,10 @@ export function LandingPage() {
   return (
     <div className="cb-landing">
       <section className="cb-hero">
-        <Navbar variant="hero" />
+        <Navbar
+          variant="hero"
+          preview={previewUser === undefined ? undefined : { user: previewUser, onSignOut: () => setPreviewUser(null) }}
+        />
 
         <div className="cb-container cb-hero__grid">
           {/* Left Column: Headline & Multi-Field Search Bar [5]-[8] */}
@@ -138,24 +141,26 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Lightweight Role Preview Bar (remove once Screen 1 Login merges) */}
       <footer className="cb-preview-bar">
         <div className="cb-container cb-preview-bar__inner">
-          <span>Preview Navigation &amp; Screen 30 Dropdown as:</span>
-          <div className="cb-preview-bar__buttons">
-            {DEMO_ROLES.map((item) => {
-              const active = (user?.role ?? null) === item.value;
-              return (
-                <button
-                  key={item.label}
-                  type="button"
-                  onClick={() => loginAsDemoRole(item.value)}
-                  className={`cb-role-chip ${active ? 'cb-role-chip--active' : ''}`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
+          <span id="preview-label">Preview Navigation &amp; Screen 30 Dropdown as:</span>
+          <div className="cb-preview-bar__buttons" role="group" aria-labelledby="preview-label">
+            {PREVIEW_ROLES.map(({ label, user }) => (
+              <button
+                key={label}
+                type="button"
+                className="cb-role-chip"
+                aria-pressed={previewUser === user}
+                onClick={() => setPreviewUser(user)}
+              >
+                {label}
+              </button>
+            ))}
+            {previewUser !== undefined && (
+              <button type="button" className="cb-role-chip" onClick={() => setPreviewUser(undefined)}>
+                Exit preview
+              </button>
+            )}
           </div>
         </div>
       </footer>
