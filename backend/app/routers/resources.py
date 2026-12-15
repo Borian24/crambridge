@@ -11,7 +11,7 @@ from app.errors import VALIDATION_ERROR_RESPONSE, field_error
 from app.offers import EducationLevel, Subject
 from app.resources import LearningResource, resource_prices
 from app.routers.uploads import UploadReference, stage_upload
-from app.storage import bind_file
+from app.storage import bind_file, owned_file
 
 router = APIRouter(prefix="/tutors/me/resources", tags=["learning resources"], responses=VALIDATION_ERROR_RESPONSE)
 
@@ -32,16 +32,20 @@ class SavedResource(ResourceDraft):
     platform_markup: Decimal
     buyer_price: Decimal
     visibility_status: str
+    stored_file_name: str | None = None
+    stored_file_size: int | None = None
 
 
-def resource_response(record: LearningResource) -> SavedResource:
+def resource_response(record: LearningResource, db: Database) -> SavedResource:
     base, markup, total = resource_prices(record.base_amount, record.access_type)
+    file = owned_file(db, record.stored_file_id, record.tutor_id)
     return SavedResource(
         id=record.id_learning_resource, title=record.title, description=record.description,
         subject_ids=[subject.id_subject for subject in record.subjects],
         education_level_id=record.education_level_id, stored_file_id=record.stored_file_id,
         access_type=record.access_type, base_amount=base, platform_markup=markup,
         buyer_price=total, visibility_status=record.visibility_status,
+        stored_file_name=file.file_name if file else None, stored_file_size=file.size_bytes if file else None,
     )
 
 
@@ -75,7 +79,7 @@ def save_resource(payload: ResourceDraft, resource: LearningResource, db: Databa
         "learning_resource", resource.id_learning_resource,
     )
     resource.stored_file_id = payload.stored_file_id
-    return resource_response(resource)
+    return resource_response(resource, db)
 
 
 @router.get("", response_model=list[SavedResource])
@@ -83,7 +87,7 @@ def own_resources(db: Database, tutor: Tutor):
     rows = db.scalars(select(LearningResource).options(selectinload(LearningResource.subjects)).where(
         LearningResource.tutor_id == tutor.id_user,
     ).order_by(LearningResource.id_learning_resource.desc()))
-    return [resource_response(row) for row in rows]
+    return [resource_response(row, db) for row in rows]
 
 
 @router.post("", status_code=201, response_model=SavedResource)
@@ -103,7 +107,7 @@ async def upload_resource_file(
 
 @router.get("/{resource_id}", response_model=SavedResource)
 def load_draft(resource_id: PositiveInt, db: Database, tutor: Tutor):
-    return resource_response(own_resource(db, tutor, resource_id))
+    return resource_response(own_resource(db, tutor, resource_id), db)
 
 
 @router.put("/{resource_id}", response_model=SavedResource)
@@ -112,3 +116,15 @@ def update_draft(resource_id: PositiveInt, payload: ResourceDraft, db: Database,
     if resource.visibility_status != "draft":
         raise HTTPException(409, "Only draft resources can be changed here.")
     return save_resource(payload, resource, db)
+
+
+@router.delete("/{resource_id}", status_code=204)
+def delete_draft(resource_id: PositiveInt, db: Database, tutor: Tutor):
+    resource = own_resource(db, tutor, resource_id, for_update=True)
+    if resource.visibility_status != "draft":
+        raise HTTPException(409, "Only draft resources can be deleted here.")
+    bind_file(
+        db, tutor.id_user, resource.stored_file_id, None,
+        "learning_resource", resource.id_learning_resource,
+    )
+    db.delete(resource)

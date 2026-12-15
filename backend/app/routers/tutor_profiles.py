@@ -8,7 +8,7 @@ from app.access import Database, Tutor
 from app.errors import VALIDATION_ERROR_RESPONSE
 from app.identity import User
 from app.routers.uploads import UploadReference, stage_upload
-from app.storage import bind_file
+from app.storage import bind_file, owned_file_name
 from app.tutor_profiles import Qualification, TutorProfile
 
 router = APIRouter(prefix="/tutors/me/profile", tags=["tutor profiles"], responses=VALIDATION_ERROR_RESPONSE)
@@ -29,21 +29,25 @@ class ProfileInput(BaseModel):
 class Claim(ClaimInput):
     id: PositiveInt
     verification_status: str
+    proof_file_name: str | None = None
 
 
 class Profile(ProfileInput):
     id: PositiveInt
     qualifications: list[Claim]
+    profile_image_name: str | None = None
 
 
-def profile_response(profile: TutorProfile) -> Profile:
+def profile_response(profile: TutorProfile, db: Database) -> Profile:
     return Profile(
         id=profile.id_tutor_profile,
         experience_description=profile.experience_description,
         profile_image_id=profile.profile_image_id,
+        profile_image_name=owned_file_name(db, profile.profile_image_id, profile.tutor_id),
         qualifications=[Claim(
             id=claim.id_qualification, label=claim.label, proof_file_id=claim.proof_file_id,
             verification_status=claim.verification_status,
+            proof_file_name=owned_file_name(db, claim.proof_file_id, profile.tutor_id),
         ) for claim in profile.qualifications],
     )
 
@@ -55,7 +59,7 @@ def find_profile(db: Database, tutor: Tutor) -> TutorProfile | None:
 @router.get("", response_model=Profile | None)
 def own_profile(db: Database, tutor: Tutor):
     profile = find_profile(db, tutor)
-    return profile_response(profile) if profile is not None else None
+    return profile_response(profile, db) if profile is not None else None
 
 
 @router.post("/files", status_code=201, response_model=UploadReference)
@@ -105,4 +109,4 @@ def save_profile(payload: ProfileInput, db: Database, tutor: Tutor):
         bind_file(db, tutor.id_user, removed.proof_file_id, None, "qualification", removed.id_qualification)
         profile.qualifications.remove(removed)
     db.flush()
-    return profile_response(profile)
+    return profile_response(profile, db)

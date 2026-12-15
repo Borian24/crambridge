@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
-from pydantic import AwareDatetime, BaseModel, PositiveInt
+from pydantic import AwareDatetime, BaseModel, Field, PositiveInt
 from sqlalchemy import select
 
 from app.access import Database, Tutor
@@ -21,6 +21,10 @@ class Interval(BaseModel):
 class Slot(Interval):
     id: PositiveInt
     status: Literal["free", "reserved", "booked"]
+
+
+class SlotBatch(BaseModel):
+    windows: Annotated[list[Interval], Field(min_length=2, max_length=12)]
 
 
 def slot_response(slot: AvailabilitySlot) -> Slot:
@@ -95,6 +99,14 @@ def save_interval(payload: Interval, db: Database, tutor: Tutor, slot_id: int | 
 @router.post("/me/availability", status_code=201, response_model=Slot)
 def create_slot(payload: Interval, db: Database, tutor: Tutor):
     return save_interval(payload, db, tutor, None)
+
+
+@router.post("/me/availability/batch", status_code=201, response_model=list[Slot])
+def create_slots(payload: SlotBatch, db: Database, tutor: Tutor):
+    if any(window.ends_at <= window.starts_at for window in payload.windows):
+        return field_error("ends_at", "invalid_interval", "End time must be after start time.")
+    # One transaction keeps the series unchanged if any occurrence conflicts.
+    return [save_interval(window, db, tutor, None) for window in payload.windows]
 
 
 @router.put("/me/availability/{slot_id}", response_model=Slot)

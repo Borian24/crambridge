@@ -122,6 +122,7 @@
 .cb-search-bar__submit {
   padding-inline: 20px;
   flex-shrink: 0;
+  border-radius: 10px;
 }
 
 /* Right-hand Glass Cards [9] & [10] */

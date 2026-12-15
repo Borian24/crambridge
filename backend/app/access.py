@@ -88,3 +88,4 @@ def require_roles(*roles: Role):
 
 
 Tutor = Annotated[User, Depends(require_roles(Role.TUTOR))]
+Parent = Annotated[User, Depends(require_roles(Role.PARENT))]

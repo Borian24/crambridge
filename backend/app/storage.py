@@ -135,3 +135,16 @@ def bind_file(
     file.record_type = record_type
     file.record_id = record_id
     db.flush()
+
+
+def owned_file(db: Session, file_id: int | None, owner_id: int) -> StoredFile | None:
+    if file_id is None:
+        return None
+    return db.scalar(select(StoredFile).where(
+        StoredFile.id_stored_file == file_id, StoredFile.uploader_id == owner_id,
+    ))
+
+
+def owned_file_name(db: Session, file_id: int | None, owner_id: int) -> str | None:
+    file = owned_file(db, file_id, owner_id)
+    return file.file_name if file else None

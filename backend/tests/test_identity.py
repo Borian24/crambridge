@@ -121,9 +121,11 @@ def test_underage_learner_requires_intended_verified_parent(identity, monkeypatc
     client, _, emails = identity
     monkeypatch.setattr(account_actions, "today", lambda: datetime(2026, 12, 14).date())
     assert register(client, "minor@example.com", birth_date="2013-12-15").status_code == 422
-    assert register(
+    registration = register(
         client, "minor@example.com", birth_date="2013-12-15", parent_email="parent@example.com",
-    ).status_code == 201
+    )
+    assert registration.status_code == 201
+    child = {"id": registration.json()["id"], "name": registration.json()["name"]}
     verify, invite = map(token_from, emails[-2:])
     assert client.post("/auth/verify-email", json={"token": verify}).json()["status"] == "awaiting_parent_link"
     assert sign_in(client, "minor@example.com").status_code == 403
@@ -131,8 +133,17 @@ def test_underage_learner_requires_intended_verified_parent(identity, monkeypatc
         assert register(client, email, "parent").status_code == 201
         assert client.post("/auth/verify-email", json={"token": token_from(emails[-1])}).status_code == 200
         headers = bearer(sign_in(client, email))
+        assert client.get("/users/me/children", headers=headers).json() == []
+        sent = len(emails)
+        assert client.post("/parents/children/link", json={"email": "minor@example.com"}, headers=headers).status_code == 202
+        assert len(emails) == sent + (1 if expected == 204 else 0)
+        if expected == 204:
+            assert emails[-1][0] == email
+            invite = token_from(emails[-1])
         assert client.post("/auth/approve-learner", json={"token": invite}, headers=headers).status_code == expected
+        assert client.get("/users/me/children", headers=headers).json() == ([child] if expected == 204 else [])
     assert sign_in(client, "minor@example.com").status_code == 200
+    assert client.get("/users/me/children", headers=bearer(sign_in(client, "minor@example.com"))).status_code == 403
     assert register(client, "birthday@example.com", birth_date="2013-12-14").status_code == 201
     assert client.post("/auth/verify-email", json={"token": token_from(emails[-1])}).json()["status"] == "active"
 
@@ -192,6 +203,7 @@ def test_tutor_profile_is_persisted_and_private_files_are_owned(identity):
     saved = client.put(profile_url, json=payload, headers=headers)
     assert saved.status_code == 200, saved.text
     assert "object_key" not in saved.text
+    assert saved.json()["qualifications"][0]["proof_file_name"] == "proof.pdf"
     assert client.post("/auth/logout", headers=headers).status_code == 204
     headers = bearer(sign_in(client, "tutor-one@example.com"))
     assert client.get(profile_url, headers=headers).json() == saved.json()
@@ -237,6 +249,15 @@ def test_tutor_availability_rejects_conflicts_and_protects_occupied_slots(identi
     ).values(status="free"))
     assert client.delete(f"{url}/{slot_id}", headers=headers).status_code == 204
     assert client.get(url, headers=headers).json() == []
+    following_week = {
+        "starts_at": (start + timedelta(days=7)).isoformat(),
+        "ends_at": (start + timedelta(days=7, hours=1)).isoformat(),
+    }
+    batch = f"{url}/batch"
+    assert client.post(batch, json={"windows": [payload, payload]}, headers=headers).status_code == 409
+    assert client.get(url, headers=headers).json() == []
+    assert client.post(batch, json={"windows": [payload, following_week]}, headers=headers).status_code == 201
+    assert len(client.get(url, headers=headers).json()) == 2
 
 
 def test_tutor_can_reopen_only_their_own_draft_offer(identity):
@@ -268,6 +289,7 @@ def test_tutor_can_reopen_only_their_own_draft_offer(identity):
     for invalid in ({"hourly_price_amount": "-1"}, {"lesson_format": "video"}):
         assert client.put(location, json={**draft, **invalid}, headers=owner).status_code == 422
     assert client.put(location, json=draft, headers=other).status_code == 404
+    assert client.delete(location, headers=other).status_code == 404
     assert client.post(offers, json={}, headers=owner).status_code == 201
     offer_id = saved.json()["id"]
     public = f"/tutors/{owner_session.json()['user']['id']}/profile?offer_id={offer_id}"
@@ -281,6 +303,10 @@ def test_tutor_can_reopen_only_their_own_draft_offer(identity):
     assert profile.json()["offer"]["lesson_format"] == "online"
     assert profile.json()["reviews"] == []
     assert "email" not in profile.json() and "proof_file_id" not in profile.text
+    assert client.delete(location, headers=owner).status_code == 409
+    another = client.post(offers, json={}, headers=owner).json()
+    assert client.delete(f"{offers}/{another['id']}", headers=owner).status_code == 204
+    assert client.get(f"{offers}/{another['id']}", headers=owner).status_code == 404
 
 
 def test_notification_reads_stay_with_recipient(identity):
@@ -314,25 +340,37 @@ def test_notification_reads_stay_with_recipient(identity):
 
 
 def test_resource_drafts_keep_exact_buyer_prices_and_tutor_ownership(identity):
-    client, _, emails = identity
+    client, connection, emails = identity
     for email in ("resource-one@example.com", "resource-two@example.com"):
         assert register(client, email, "tutor").status_code == 201
         assert client.post("/auth/verify-email", json={"token": token_from(emails[-1])}).status_code == 200
-    owner = bearer(sign_in(client, "resource-one@example.com"))
+    session = sign_in(client, "resource-one@example.com")
+    owner = bearer(session)
     other = bearer(sign_in(client, "resource-two@example.com"))
     base = "/tutors/me/resources"
-    draft = {"title": "Notes", "access_type": "paid", "base_amount": "20.00"}
+    attachment_id = connection.execute(StoredFile.__table__.insert().values(
+        uploader_id=int(session.json()["user"]["id"]), object_key="resource-test-file",
+        file_name="Notes.pdf", media_type="application/pdf", size_bytes=100, status="available",
+    ).returning(StoredFile.id_stored_file)).scalar_one()
+    draft = {"title": "Notes", "access_type": "paid", "base_amount": "20.00", "stored_file_id": attachment_id}
     paid = client.post(base, json=draft, headers=owner)
     assert paid.status_code == 201, paid.text
     assert paid.json()["platform_markup"] == "2.00"
     assert paid.json()["buyer_price"] == "22.00"
+    assert paid.json()["stored_file_name"] == "Notes.pdf"
     private = f"{base}/{paid.json()['id']}"
     assert client.get(private, headers=owner).json() == paid.json()
     assert client.get(private, headers=other).status_code == 404
     assert client.put(private, json=draft, headers=other).status_code == 404
+    assert client.delete(private, headers=other).status_code == 404
     tiny = client.put(private, json={**draft, "base_amount": "0.05"}, headers=owner).json()
     assert tiny["platform_markup"] == "0.01"
     assert tiny["buyer_price"] == "0.06"
     free = client.put(private, json={**draft, "access_type": "free"}, headers=owner).json()
     assert (free["base_amount"], free["platform_markup"], free["buyer_price"]) == ("0.00", "0.00", "0.00")
     assert client.post(base, json={}, headers=owner).status_code == 201
+    assert client.delete(private, headers=owner).status_code == 204
+    assert client.get(private, headers=owner).status_code == 404
+    assert connection.execute(select(StoredFile.record_type).where(
+        StoredFile.id_stored_file == attachment_id,
+    )).scalar_one() is None

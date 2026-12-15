@@ -2,7 +2,8 @@ import { useState, type SubmitEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Calendar, Search, ShieldCheck, Star } from 'lucide-react';
 import { Navbar } from '../components/layout/Navbar';
-import type { ProfileUser } from '../components/layout/ProfileDropdown';
+import type { UserRole } from '../context/AuthContext';
+import { useRolePreview } from '../context/RolePreview';
 import { Button } from '../components/ui/Button';
 import { ROUTES } from '../routes/paths';
 import { SearchSelect } from '../components/ui/SearchSelect';
@@ -21,19 +22,19 @@ const FORMAT_OPTIONS = [
   { label: 'Hybrid', value: 'hybrid' },
 ];
 
-const PREVIEW_ROLES: { label: string; user: ProfileUser | null }[] = [
-  { label: 'Guest', user: null },
-  { label: 'Student', user: { id: 'preview-learner', role: 'learner', name: 'Kacper Nowak', email: 'kacper@example.com' } },
-  { label: 'Parent', user: { id: 'preview-parent', role: 'parent', name: 'Anna Kowalska', email: 'anna@example.com' } },
-  { label: 'Tutor', user: { id: 'preview-tutor', role: 'tutor', name: 'Dr. Piotr Zielinski', email: 'piotr@example.com' } },
-  { label: 'Moderator', user: { id: 'preview-moderator', role: 'moderator', name: 'Ewa Dabrowska', email: 'ewa@example.com' } },
+const PREVIEW_ROLES: { label: string; role: UserRole | null }[] = [
+  { label: 'Guest', role: null },
+  { label: 'Student', role: 'learner' },
+  { label: 'Parent', role: 'parent' },
+  { label: 'Tutor', role: 'tutor' },
+  { label: 'Moderator', role: 'moderator' },
 ];
 
 export function LandingPage() {
   const [subject, setSubject] = useState('');
   const [level, setLevel] = useState('');
   const [format, setFormat] = useState('');
-  const [previewUser, setPreviewUser] = useState<ProfileUser | null>();
+  const preview = useRolePreview();
   const navigate = useNavigate();
 
   const handleSearch = (e: SubmitEvent<HTMLFormElement>) => {
@@ -49,10 +50,7 @@ export function LandingPage() {
   return (
     <div className="cb-landing">
       <section className="cb-hero">
-        <Navbar
-          variant="hero"
-          preview={previewUser === undefined ? undefined : { user: previewUser, onSignOut: () => setPreviewUser(null) }}
-        />
+        <Navbar variant="hero" />
 
         <div className="cb-container cb-hero__grid">
           {/* Left Column: Headline & Multi-Field Search Bar [5]-[8] */}
@@ -141,29 +139,24 @@ export function LandingPage() {
         </div>
       </section>
 
-      <footer className="cb-preview-bar">
+      {preview && <footer className="cb-preview-bar">
         <div className="cb-container cb-preview-bar__inner">
           <span id="preview-label">Preview Navigation &amp; Screen 30 Dropdown as:</span>
           <div className="cb-preview-bar__buttons" role="group" aria-labelledby="preview-label">
-            {PREVIEW_ROLES.map(({ label, user }) => (
+            {PREVIEW_ROLES.map(({ label, role }) => (
               <button
                 key={label}
                 type="button"
                 className="cb-role-chip"
-                aria-pressed={previewUser === user}
-                onClick={() => setPreviewUser(user)}
+                aria-pressed={preview.role === role}
+                onClick={() => preview.selectRole(role)}
               >
                 {label}
               </button>
             ))}
-            {previewUser !== undefined && (
-              <button type="button" className="cb-role-chip" onClick={() => setPreviewUser(undefined)}>
-                Exit preview
-              </button>
-            )}
           </div>
         </div>
-      </footer>
+      </footer>}
     </div>
   );
 }

@@ -12,6 +12,7 @@ from app.upload_validation import UploadValidationError, maximum_upload_size
 class UploadReference(BaseModel):
     id: PositiveInt
     file_name: str
+    size_bytes: PositiveInt
 
 
 async def stage_upload(request: Request, uploader_id: int, name: str, content_type: str):
@@ -32,4 +33,4 @@ async def stage_upload(request: Request, uploader_id: int, name: str, content_ty
             return field_error("file", "invalid_file", str(exc))
         except ValueError:
             return field_error("file", "invalid_filename", "Provide a valid file name.")
-    return UploadReference(id=file.id_stored_file, file_name=file.file_name)
+    return UploadReference(id=file.id_stored_file, file_name=file.file_name, size_bytes=file.size_bytes)
