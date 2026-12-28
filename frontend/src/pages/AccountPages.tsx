@@ -356,6 +356,23 @@ export function SettingsPage() {
   const location = useLocation();
   const preview = useRolePreview()?.role === 'tutor';
   const { handle, saving, message, setMessage, error } = useAccountForm();
+
+  const [exportError, setExportError] = useState('');
+  const exportData = async () => {
+    setExportError('');
+    try {
+      const data = await accountRequest<object>('/users/me/export');
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'crambridge-export.json';
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setExportError('Could not export your data. Try again in a moment.');
+    }
+  };
+
   const childrenTab = user?.role === 'parent' && new URLSearchParams(location.search).get('tab') === 'children';
   const resendInvitation = handle(async (form) => {
     const result = await accountRequest<{ message: string }>('/parents/children/link', { email: form.get('email') });
@@ -413,8 +430,9 @@ export function SettingsPage() {
               <h2>Privacy &amp; GDPR Data Rights</h2>
               <div className="cb-settings__item">
                 <div><h3>Export Account Data</h3><p>Download a machine-readable JSON export of your account data.</p></div>
-                <Button type="button" variant="secondary" disabled>Export Data (JSON)</Button>
+                    <Button type="button" variant="secondary" onClick={exportData}>Export Data (JSON)</Button>
               </div>
+              {exportError && <p role="alert" className="cb-account__error">{exportError}</p>}
               <div className="cb-settings__item">
                 <div><h3>Permanent Account Deletion</h3><p>Request deletion of your account data.</p></div>
                 <Button type="button" variant="secondary" disabled>Request Account Deletion</Button>

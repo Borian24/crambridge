@@ -15,7 +15,7 @@ from app.identity import AccountStatus, ParentLearnerLink, Role, User
 from app.origins import BrowserOrigins
 from app.routers import auth, availability, examples, notifications, offers, public_tutors, resources, tutor_profiles
 from app.schemas.auth import EmailRequest
-
+from app.exports import build_export
 
 app = FastAPI(title="Crambridge API")
 frontend_origin = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
@@ -50,6 +50,13 @@ app.include_router(public_tutors.router)
 def own_account(user: auth.ActiveUser, response: Response):
     response.headers["Cache-Control"] = "no-store"
     return auth.account_response(user)
+
+
+@app.get("/users/me/export")
+def export_own_data(user: auth.ActiveUser, db: Database, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Content-Disposition"] = 'attachment; filename="crambridge-export.json"'
+    return build_export(db, user)
 
 
 class LinkedChild(BaseModel):
