@@ -67,6 +67,9 @@ function Workspace() {
           <Route path="/tutors/:tutorId" element={<PublicTutorPage />} />
           <Route path="/tutors/:tutorId/availability" element={<PublicAvailabilityPage />} />
           <Route path={ROUTES.RESOURCES} element={<PlaceholderPage title="Study Resources" />} />
+          <Route path="/terms" element={<PlaceholderPage title="Terms of Service" />} />
+          <Route path="/privacy" element={<PlaceholderPage title="Privacy Policy" />} />
+          <Route path="/support" element={<PlaceholderPage title="Support" />} />
           <Route path={ROUTES.LOGIN} element={<LoginPage />} />
           <Route path={ROUTES.REGISTER} element={<RegistrationPage />} />
           <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />

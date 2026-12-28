@@ -164,6 +164,13 @@ export function LoginPage() {
           </div>
         )}
         <FormAlert error={error} />
+        
+        {error?.status === 401 && (
+            <p className="cb-account__hint">
+            Forgot your password? <Link to={ROUTES.FORGOT_PASSWORD}>Reset it</Link>
+          </p>
+        )}
+
         <AuthSubmit disabled={saving}>{saving ? 'Signing in…' : 'Sign in'}</AuthSubmit>
       </form>
       <AuthTerms />
