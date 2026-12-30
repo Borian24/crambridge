@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type SubmitEvent, type InputHTMLAttributes } from 'react';
+import { useEffect, useState, type ReactNode, type SubmitEvent, type InputHTMLAttributes } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { Button } from '../components/ui/Button';
@@ -9,6 +9,7 @@ import { useFamilyView } from '../context/FamilyView';
 import { useRolePreview } from '../context/RolePreview';
 import { DASHBOARDS, ROUTES } from '../routes/paths';
 import './AccountPages.css';
+
 
 type RegistrationRole = Exclude<UserRole, 'moderator'>;
 const roles: { value: RegistrationRole; label: string }[] = [
@@ -351,7 +352,7 @@ export function AccountLinkPage({ action }: { action: keyof typeof linkActions }
 }
 
 export function SettingsPage() {
-  const { user, consent, chooseConsent, accountRequest } = useAuth();
+  const { user, consent, chooseConsent, accountRequest, logout } = useAuth();
   const { children: linkedChildren } = useFamilyView();
   const location = useLocation();
   const preview = useRolePreview()?.role === 'tutor';
@@ -373,7 +374,35 @@ export function SettingsPage() {
     }
   };
 
+
+
   const childrenTab = user?.role === 'parent' && new URLSearchParams(location.search).get('tab') === 'children';
+
+    type Deletion = { status: string; reason: string; next_action: string; erasure_due_at: string | null };
+  const [deletion, setDeletion] = useState<Deletion>();
+  const [deletionError, setDeletionError] = useState('');
+  const requestDeletion = async () => {
+    if (!window.confirm('Delete your Crambridge account? You will lose access immediately once it is approved.')) return;
+    setDeletionError('');
+    try {
+      setDeletion(await accountRequest<Deletion>('/users/me', undefined, 'DELETE'));
+    } catch {
+      setDeletionError('Could not request deletion. Try again in a moment.');
+    }
+  };
+
+  const [childDeletions, setChildDeletions] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    if (!childrenTab) return;
+    accountRequest<{ id: string; name: string }[]>('/parents/children/deletion-requests')
+      .then(setChildDeletions)
+      .catch(() => setChildDeletions([]));
+  }, [childrenTab, accountRequest]);
+  const approveChildDeletion = async (id: string) => {
+    await accountRequest(`/parents/children/${id}/deletion/approve`, {});
+    setChildDeletions((children) => children.filter((child) => child.id !== id));
+  };
+
   const resendInvitation = handle(async (form) => {
     const result = await accountRequest<{ message: string }>('/parents/children/link', { email: form.get('email') });
     setMessage(result.message);
@@ -386,6 +415,15 @@ export function SettingsPage() {
         <section className="cb-dashboard__card cb-workspace__card cb-account__child-card">
           <p>{user?.name} · {user?.email}</p>
           {linkedChildren.length > 0 && <ul>{linkedChildren.map((child) => <li key={child.id}>{child.name}</li>)}</ul>}
+          {childDeletions.length > 0 && <>
+            <h2>Account deletion requests</h2>
+            <ul>{childDeletions.map((child) => (
+              <li key={child.id}>
+                {child.name}{' '}
+                <Button type="button" variant="secondary" onClick={() => approveChildDeletion(child.id)}>Approve deletion</Button>
+              </li>
+            ))}</ul>
+          </>}
           <p>Register a new learner under 13 with your parent email. Confirm the link from the invitation sent to you.</p>
           <Link className="cb-btn cb-btn--primary" to={ROUTES.REGISTER} state={{ parentEmail: user?.email }}>Register a child account</Link>
           <h2>Resend an approval link</h2>
@@ -435,8 +473,16 @@ export function SettingsPage() {
               {exportError && <p role="alert" className="cb-account__error">{exportError}</p>}
               <div className="cb-settings__item">
                 <div><h3>Permanent Account Deletion</h3><p>Request deletion of your account data.</p></div>
-                <Button type="button" variant="secondary" disabled>Request Account Deletion</Button>
+              <Button type="button" variant="secondary" onClick={requestDeletion}>Request Account Deletion</Button>
               </div>
+              {deletionError && <p role="alert" className="cb-account__error">{deletionError}</p>}
+              {deletion && (
+                <div role="status">
+                  <p><strong>{deletion.reason}</strong> {deletion.next_action}</p>
+                  {deletion.erasure_due_at && <p>Erasure deadline: {new Date(deletion.erasure_due_at).toLocaleDateString()}</p>}
+                  {deletion.status === 'approved' && <Button type="button" onClick={logout}>Close</Button>}
+                </div>
+              )}
               <fieldset className="cb-account__settings">
                 <legend>Optional browser storage</legend>
                 <label><input type="radio" name="storage" checked={consent === 'allowed'} onChange={() => chooseConsent('allowed')} /> Allow</label>
